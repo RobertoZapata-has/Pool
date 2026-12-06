@@ -24,7 +24,7 @@ Botón «Instalar en el cel» en el inicio (PWA con `manifest.webmanifest` y `sw
 ## Cómo se juega
 - Tocá la mesa para apuntar; arrastrá el dedo para afinar y usá las flechas para ajustes mínimos.
 - Deslizá la barra de abajo para cargar fuerza y soltá para tirar.
-- Si se te va la blanca perdés un tiro extra. Según los tiros que te sobren, ganás de 1 a 3 estrellas.
+- Tenés 3 blancas por mesa: cada vez que se te va la blanca perdés una, y si se te van las 3 volvés a empezar la mesa. Según los tiros que te sobren, ganás de 1 a 3 estrellas.
 
 ## Carpetas
 - `index.html`: el juego completo (HTML + JS, sin dependencias).

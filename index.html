@@ -43,6 +43,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 #cv{display:block;touch-action:none;border-radius:6px;box-shadow:0 20px 60px #000c}
 #left{position:absolute;left:50%;transform:translateX(-50%);bottom:4px;display:flex;gap:4px;padding:5px 9px;border-radius:99px;background:#000a;pointer-events:none}
 #left i{width:18px;height:18px;border-radius:50%;background-image:url(bolas.png);background-size:auto 18px;display:block}
+#left i.fue{opacity:.22;filter:grayscale(1)}#left .sep{width:1px;background:#ffffff40;margin:0 4px}
 #toast{position:absolute;top:16%;left:50%;transform:translate(-50%,0);font-family:Bungee,sans-serif;font-size:22px;color:var(--acc);text-shadow:0 3px 0 #000,0 0 18px #000;pointer-events:none;opacity:0;transition:opacity .25s,transform .25s;white-space:nowrap}
 #toast.on{opacity:1;transform:translate(-50%,-8px)}
 #ctl{border-top:2px solid #1c0d05;padding:10px;gap:8px}
@@ -56,6 +57,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
     <button class="hb" id="bMenu" aria-label="Volver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
     <img id="hface" alt="" hidden><div id="hname"><b>Pool Cuyano</b><span></span></div>
     <div id="shots"><span class="n">0</span><span class="l">tiros</span></div>
+    <button class="hb" id="bRetry" aria-label="Reiniciar la mesa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v5h5"/></svg></button>
   </div>
   <div id="stage"><canvas id="cv"></canvas><div id="left"></div><div id="toast"></div></div>
   <div id="ctl" class="bar">
@@ -277,7 +279,7 @@ function renderFree(){
 $('freeList').onclick=e=>{const b=e.target.closest('.tb');if(!b)return;const i=+b.dataset.i;if(!unlocked(i))return toastMenu(b);mode='free';start(i)};
 
 /* ---------- level state ---------- */
-let L,lvl=0,balls,segs,bumps,shots,moving,cueSunk,lastClick=0,fx=[],aimA=-Math.PI/2,power=0,charging=false,turnT=0,clock=0,streaks=[];
+let lives=3,L,lvl=0,balls,segs,bumps,shots,moving,cueSunk,lastClick=0,fx=[],aimA=-Math.PI/2,power=0,charging=false,turnT=0,clock=0,streaks=[];
 function start(i){
   lvl=i;L=TB[i];img(L.id);
   segs=[];const add=p=>{for(let k=0;k<p.length;k++)segs.push([p[k],p[(k+1)%p.length]])};
@@ -285,6 +287,7 @@ function start(i){
   bumps=L.bumpers.map(b=>({x:b[0],y:b[1],r:b[2]}));
   balls=[{x:L.cue[0],y:L.cue[1],vx:0,vy:0,c:0,cue:1,in:0,s:1}];
   L.balls.forEach((p,k)=>balls.push({x:p[0],y:p[1],vx:0,vy:0,c:1+k%8,in:0,s:1}));
+  $('bRetry').hidden=mode==='vs';lives=3;
   shots=L.shots+(mode==='vs'?0:DIF[S.dif].x);moving=false;cueSunk=false;fx=[];power=0;charging=false;autoAim();
   const c=CH.find(c=>c.id===L.ch);
   $('hname').querySelector('b').textContent=L.name;$('hname').querySelector('span').textContent=L.tip;
@@ -301,7 +304,7 @@ function hud(){
   if(mode==='vs'){vsHud()}else{
   $('shots').innerHTML='<span class="n"></span><span class="l"></span>';
   $('shots').querySelector('.n').textContent=shots;$('shots').querySelector('.l').textContent=shots==1?'tiro':'tiros';}
-  $('left').innerHTML=balls.filter(b=>!b.cue&&!b.in).map(b=>'<i style="background-position:'+(-18*b.c)+'px 0"></i>').join('');
+  $('left').innerHTML=[0,1,2].map(k=>'<i class="vida'+(k<lives?'':' fue')+'" title="Blancas que te quedan"></i>').join('')+'<b class="sep"></b>'+balls.filter(b=>!b.cue&&!b.in).map(b=>'<i style="background-position:'+(-18*b.c)+'px 0"></i>').join('');
 }
 let tt;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),1400)}
 
@@ -352,9 +355,11 @@ const allStopped=()=>balls.every(b=>b.in===2||(!b.in&&b.vx===0&&b.vy===0));
 function endTurn(){
   if(mode==='vs')return vsEndTurn();
   moving=false;const cue=balls[0];
-  if(cueSunk){shots=Math.max(0,shots-1);cueSunk=false;respawn(cue)}
-  hud();
   const left=balls.filter(b=>!b.cue&&!b.in).length;
+  if(cueSunk){cueSunk=false;lives--;
+    if(left>0&&lives<=0){hud();toast('¡Se te fueron las 3 blancas!');return setTimeout(()=>{start(lvl);setTimeout(()=>toast('Volvés a empezar la mesa'),300)},1500)}
+    respawn(cue);if(left>0)setTimeout(()=>toast(lives===1?'Te queda 1 blanca':'Te quedan '+lives+' blancas'),900)}
+  hud();
   if(left===0)return setTimeout(()=>finish(true),700);
   if(shots<=0)return setTimeout(()=>finish(false),500);
   autoAimIfBlocked();
@@ -395,6 +400,7 @@ function finish(win){
   if(win){sfx(660,.2,.15);setTimeout(()=>sfx(880,.2,.25),140)}else sfx(150,.3,.3,'sawtooth');
 }
 $('eRetry').onclick=()=>start(lvl);
+$('bRetry').onclick=()=>{if(L&&mode!=='vs')start(lvl)};
 $('eBack').onclick=()=>mode==='story'?openChap(CH.findIndex(c=>c.id===L.ch)):show('free');
 $('bMenu').onclick=()=>mode==='vs'?vsAskQuit():mode==='story'?openChap(CH.findIndex(c=>c.id===L.ch)):show('free');
 

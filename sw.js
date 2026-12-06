@@ -1,5 +1,5 @@
 // Pool Cuyano: el juego se abre aunque no haya señal (menos el modo con un amigo, que necesita internet)
-const V = 'pool-cuyano-v1';
+const V = 'pool-cuyano-v2';
 const CORE = ['./', 'index.html', 'bolas.png', 'manifest.webmanifest', 'icono-192.png', 'icono-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
