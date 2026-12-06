@@ -49,7 +49,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 <div id="app">
   <div id="hud" class="bar">
     <button class="hb" id="bMenu" aria-label="Volver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
-    <div id="hname"><b>Pool Cuyano</b><span></span></div>
+    <img id="hface" alt="" hidden><div id="hname"><b>Pool Cuyano</b><span></span></div>
     <div id="shots"><span class="n">0</span><span class="l">tiros</span></div>
     <button class="hb" id="bRetry" aria-label="Reintentar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v5h5"/></svg></button>
   </div>
@@ -105,6 +105,26 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .btn{display:block;width:100%;min-height:48px;border-radius:14px;border:0;margin-top:10px;font-weight:800;font-size:16px;background:var(--acc);color:#2a1606}
 .btn.alt{background:#00000040;color:var(--ink)}
 .note{color:var(--dim);font-size:13px;margin-top:18px}
+.av{overflow:hidden}.av img{width:100%;height:100%;object-fit:cover;display:block}
+.box .talk .av{width:64px;height:64px}
+#hface{width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none;box-shadow:0 0 0 2px #0006}
+.duel{max-width:400px;margin:8vh auto 0;text-align:center;padding:0 18px}
+.duel .face{width:min(62vw,260px);aspect-ratio:1;border-radius:50%;object-fit:cover;display:block;margin:0 auto 14px;box-shadow:0 0 0 6px var(--ring,#e9c46a),0 20px 50px #000}
+.duel h2{font-family:Bungee,sans-serif;font-weight:400;font-size:26px;line-height:1.1;margin:0 0 4px}
+.duel small{color:var(--dim)}
+.duel .bub{background:#2a2129;border-radius:16px;padding:14px 16px;margin:14px 0 6px;font-size:17px;position:relative}
+.duel .bub::before{content:"";position:absolute;top:-10px;left:50%;margin-left:-10px;border:10px solid transparent;border-top:0;border-bottom-color:#2a2129}
+.prox{background:linear-gradient(#5c3218,#2e170b);border-radius:18px;padding:18px 16px;text-align:center;margin-top:16px;box-shadow:0 14px 40px #000c}
+.prox b{font-family:Bungee,sans-serif;font-weight:400;font-size:24px;line-height:1.1;color:var(--acc);display:block}
+.prox span{color:#ead8bb;display:block;margin-top:6px}
+.cod{display:flex;gap:8px;margin-top:14px}.cod[hidden]{display:none}.cod input{flex:1;min-height:48px;border-radius:12px;border:1px solid #0008;background:#00000055;color:var(--ink);font:16px Rubik,sans-serif;padding:0 12px}
+.linkbox{background:#00000055;border-radius:12px;padding:10px 12px;font-size:14px;word-break:break-all;margin:10px 0;user-select:all;-webkit-user-select:all}
+.estado{display:flex;align-items:center;justify-content:center;gap:8px;color:#ead8bb;font-size:15px;margin-top:12px}
+.estado i{width:10px;height:10px;border-radius:50%;background:#e9c46a;animation:lat 1s infinite alternate}.estado.ok i{background:#5fb376;animation:none}
+@keyframes lat{to{opacity:.25}}
+.vsb{display:flex;gap:6px;align-items:center;justify-content:flex-end;font-family:Bungee,sans-serif;font-size:22px;line-height:1;color:var(--acc)}
+.vsb em{font-style:normal;color:#e8d3b4;font-size:16px}
+.ov.dim{background:#07050acc}
 </style>
 <div class="ov on" id="home"><div class="wrap">
   <h1 class="logo">Pool<br><em>Cuyano</em></h1>
@@ -112,6 +132,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
   <img class="hero" src="lugar_bar.jpg" alt="Mesa de pool en un bar">
   <button class="big" id="goStory"><span>Modo historia<small id="progTxt"></small></span><span>›</span></button>
   <button class="big alt" id="goFree"><span>Mesa libre<small>Elegí cualquier mesa que ya desbloqueaste</small></span><span>›</span></button>
+  <button class="big alt" id="goVs"><span>Jugar con un amigo<small>Le mandás un link por WhatsApp</small></span><span>›</span></button>
   <p class="note">Mesas y lugares modelados en Blender.</p>
 </div></div>
 <div class="ov" id="story"><div class="wrap">
@@ -128,6 +149,43 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 <div class="ov" id="free"><div class="wrap">
   <div class="top"><button class="hb" data-back="home" aria-label="Volver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Mesa libre</h2></div>
   <div id="freeList"></div>
+</div></div>
+<div class="ov" id="prox"><div class="wrap">
+  <h1 class="logo" id="proxLogo">Pool<br><em>Cuyano</em></h1>
+  <img class="hero" src="lugar_vendimia.jpg" alt="Mesa de pool en la Vendimia">
+  <div class="prox"><b>Próximamente en Play Store</b><span id="proxTx">Si te invitaron a un partido, abrí el link que te mandaron.</span></div>
+  <form class="cod" id="codForm" hidden><input id="codIn" placeholder="Código de capitán" autocomplete="off" autocapitalize="off"><button class="btn" style="width:auto;margin:0;padding:0 16px" type="submit">Entrar</button></form>
+</div></div>
+<div class="ov" id="inv"><div class="wrap">
+  <h1 class="logo">Pool<br><em>Cuyano</em></h1>
+  <img class="hero" id="invImg" alt="">
+  <div class="prox"><b>Te desafiaron a un partido</b><span id="invTx"></span></div>
+  <button class="big" id="invGo"><span>Aceptar el desafío<small>Jugás contra quien te mandó el link</small></span><span>›</span></button>
+  <div class="estado" id="invEst" hidden><i></i><span></span></div>
+</div></div>
+<div class="ov" id="vsPick"><div class="wrap">
+  <div class="top"><button class="hb" data-back="home" aria-label="Volver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Elegí la mesa</h2></div>
+  <p class="sub">Juegan por turnos en la misma mesa. Cada bola que embocás suma un punto y seguís tirando; si se te va la blanca perdés un punto. Gana el que más emboca.</p>
+  <div id="vsList"></div>
+</div></div>
+<div class="ov dim" id="share"><div class="box">
+  <h2>Mandale el link</h2>
+  <p id="shTx"></p>
+  <div class="linkbox" id="shLink"></div>
+  <a class="btn" id="shWa" href="#" target="_blank" rel="noopener" style="display:grid;place-items:center;text-decoration:none">Mandar por WhatsApp</a>
+  <button class="btn alt" id="shCopy">Copiar link</button>
+  <div class="estado" id="shEst"><i></i><span>Esperando a tu amigo…</span></div>
+  <button class="btn alt" id="shCancel">Cancelar</button>
+</div></div>
+<div class="ov dim" id="vsm"><div class="box">
+  <h2 id="vmT"></h2><p id="vmP"></p>
+  <button class="btn" id="vmA"></button><button class="btn alt" id="vmB"></button>
+</div></div>
+<div class="ov" id="duel"><div class="duel">
+  <img class="face" id="dFace" alt="">
+  <h2 id="dName"></h2><small id="dRole"></small>
+  <div class="bub" id="dLine"></div>
+  <button class="btn" id="dGo">¡A jugar!</button>
 </div></div>
 <div class="ov" id="end" style="background:#07050acc"><div class="box">
   <h2 id="eT"></h2><div class="bstars stars" id="eS"></div><p id="eP"></p>
@@ -158,8 +216,8 @@ const sfx=(f,v,d=.06,type='triangle')=>{if(!ac)return;try{const o=ac.createOscil
 const unlock=()=>{if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}};
 
 /* ---------- screens ---------- */
-const OV=['home','story','chap','free','end'];
-function show(id){OV.forEach(o=>$(o).classList.toggle('on',o===id));if(id==='home')$('progTxt').textContent=Math.min(S.prog,TB.length)+' de '+TB.length+' mesas ganadas';if(id==='story')renderStory();if(id==='free')renderFree()}
+const OV=['home','story','chap','free','end','prox','inv','vsPick','share','vsm','duel'];
+function show(id){OV.forEach(o=>$(o).classList.toggle('on',o===id));if(id==='vsPick')renderVsPick();if(id==='home')$('progTxt').textContent=Math.min(S.prog,TB.length)+' de '+TB.length+' mesas ganadas';if(id==='story')renderStory();if(id==='free')renderFree()}
 document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>show(b.dataset.back));
 $('goStory').onclick=()=>{unlock();show('story')};$('goFree').onclick=()=>{unlock();show('free')};
 const idx=id=>TB.findIndex(t=>t.id===id);
@@ -172,7 +230,18 @@ function renderStory(){
 $('chList').onclick=e=>{const b=e.target.closest('.ch');if(!b)return;const c=CH[+b.dataset.c];if(!unlocked(chTables(c)[0][1])){toastMenu(b);return}openChap(+b.dataset.c)};
 function toastMenu(b){b.animate([{transform:'translateX(0)'},{transform:'translateX(-8px)'},{transform:'translateX(8px)'},{transform:'translateX(0)'}],{duration:260})}
 let curCh=0,mode='story';
-function talkHTML(c,line){return '<div class="talk"><div class="av" style="background:'+CHC[c.id]+'">'+esc(c.rival[0])+'</div><div><b>'+esc(c.rival)+' <small>'+esc(c.role)+'</small></b><p>'+esc(line)+'</p></div></div>'}
+const face=(c,k)=>'cara_'+c.id+'_'+(k||'habla')+'.jpg';
+const LINES={
+  bar:{dare:'Esta es mi mesa, pibe. Acá no entra cualquiera.',taunt:['¡Jaja! Volvé cuando tengas más pulso.','Te faltó tiza, campeón.','La casa invita… a perder.'],react:['Mirá vos, la metiste toda.','Nada mal para un recién llegado.']},
+  bodega:{dare:'Una copa se toma despacio. Una mesa también. Veamos qué paladar tenés.',taunt:['Le faltó cuerpo a ese tiro, querido.','Todavía estás verde, como uva de diciembre.','Volvé cuando madures un poco.'],react:['Buen equilibrio, como un buen malbec.','Eso tuvo final largo. Me gustó.']},
+  dique:{dare:'¡Dale que el agua está buenísima! Bah, para mí. Vos vas a frenar en seco.',taunt:['¡Te quedaste en el medio del dique, loco!','Remala un poco más la próxima.','¡Glu, glu! Se te hundió el tiro.'],react:['¡Uh, qué remada te mandaste!','Bien ahí, la cortaste toda.']},
+  zonda:{dare:'El Zonda no avisa, m\'hijo. Y yo tampoco.',taunt:['Se lo llevó el viento, como a las hojas.','Hay que leer el cielo antes de tirar.','Paciencia, que las mulas tampoco aprenden en un día.'],react:['Bien leído el viento. Así se hace.','Tiene buen ojo usted.']},
+  aconcagua:{dare:'Acá arriba falta el aire y sobra la bajada. ¿Hacemos cumbre?',taunt:['¡Te rodó todo para abajo!','Aclimatate un poco y volvé.','Sin pulso no hay cumbre.'],react:['¡Eso! Paso firme y a la cima.','¡Qué buena línea encontraste!']},
+  vendimia:{dare:'¡Diez vendimias invicto! ¿Vos me vas a ganar a mí? ¡Por favor!',taunt:['¡El campeón sigue siendo el campeón!','Aplausos para mí, gracias, gracias.','¿Querés una foto conmigo de consuelo?'],react:['Bueno, bueno… tuviste suerte.','Mmm, no estuvo mal. Para ser vos.']}};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function talkHTML(c,line,k){return '<div class="talk"><div class="av" style="background:'+CHC[c.id]+'"><img src="'+face(c,k)+'" alt="'+esc(c.rival)+'" onerror="this.remove()"></div><div><b>'+esc(c.rival)+' <small>'+esc(c.role)+'</small></b><p>'+esc(line)+'</p></div></div>'}
+let duelSeen={};
+function duel(c,then){$('dFace').src=face(c,'habla');$('dFace').alt=c.rival;$('dFace').style.setProperty('--ring',CHC[c.id]);$('dName').textContent=c.rival;$('dRole').textContent=c.role+' · '+c.place;$('dLine').textContent=LINES[c.id].dare;$('dGo').onclick=()=>{unlock();show('none');then&&then()};show('duel')}
 function openChap(k){
   curCh=k;const c=CH[k];$('chTitle').textContent=c.name;$('chImg').src='lugar_'+c.id+'.jpg';$('chImg').alt=c.name;
   $('chTalk').outerHTML='<div id="chTalk">'+c.intro.map(l=>talkHTML(c,l)).join('')+'</div>';
@@ -203,12 +272,19 @@ function start(i){
   shots=L.shots;moving=false;cueSunk=false;fx=[];power=0;charging=false;autoAim();
   const c=CH.find(c=>c.id===L.ch);
   $('hname').querySelector('b').textContent=L.name;$('hname').querySelector('span').textContent=L.tip;
-  hud();show('none');toast(L.boss?'Desafío de '+c.rival:L.name);setPower(0);
+  const hf=$('hface');hf.hidden=!(L.boss&&mode!=='vs');if(!hf.hidden){hf.src=face(c,'habla');hf.alt=c.rival}
+  $('bRetry').hidden=mode==='vs';
+  hud();show('none');setPower(0);
+  if(mode==='vs'){toast(L.name);return}
+  if(L.boss&&mode==='story'&&!duelSeen[L.id]){duelSeen[L.id]=1;duel(c,()=>toast('Desafío de '+c.rival));return}
+  toast(L.boss?'Desafío de '+c.rival:L.name);
   if(i===0&&!S.best[L.id])setTimeout(()=>toast('Tocá la mesa para apuntar'),1500);
 }
 function autoAim(){const c=balls[0];let best=null,bd=1e9;for(const b of balls)if(!b.cue&&!b.in){const d=Math.hypot(b.x-c.x,b.y-c.y);if(d<bd){bd=d;best=b}}if(best)aimA=Math.atan2(best.y-c.y,best.x-c.x)}
 function hud(){
-  $('shots').querySelector('.n').textContent=shots;$('shots').querySelector('.l').textContent=shots==1?'tiro':'tiros';
+  if(mode==='vs'){vsHud()}else{
+  $('shots').innerHTML='<span class="n"></span><span class="l"></span>';
+  $('shots').querySelector('.n').textContent=shots;$('shots').querySelector('.l').textContent=shots==1?'tiro':'tiros';}
   $('left').innerHTML=balls.filter(b=>!b.cue&&!b.in).map(b=>'<i style="background-position:'+(-18*b.c)+'px 0"></i>').join('');
 }
 let tt;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),1400)}
@@ -258,6 +334,7 @@ function step(dt){
 function hit(v,f){const now=performance.now();if(v<25||now-lastClick<25)return;lastClick=now;sfx(f+Math.random()*60,v/1600,.05)}
 const allStopped=()=>balls.every(b=>b.in===2||(!b.in&&b.vx===0&&b.vy===0));
 function endTurn(){
+  if(mode==='vs')return vsEndTurn();
   moving=false;const cue=balls[0];
   if(cueSunk){shots=Math.max(0,shots-1);cueSunk=false;respawn(cue)}
   hud();
@@ -279,6 +356,7 @@ function respawn(c){
     c.x=x;c.y=y;return}
 }
 function finish(win){
+  resetEnd();
   const st=win?(shots>=2?3:shots===1?2:1):0,c=CH.find(c=>c.id===L.ch);
   if(win&&st>(S.best[L.id]||0))S.best[L.id]=st;
   let newly=false;if(win&&mode==='story'&&lvl===S.prog){S.prog=lvl+1;newly=true}
@@ -286,7 +364,7 @@ function finish(win){
   $('eT').textContent=win?(L.boss?'¡Le ganaste a '+c.rival+'!':'¡Mesa limpia!'):'Sin tiros';
   $('eS').innerHTML=win?starHTML(st):'';
   $('eP').textContent=win?(shots>0?'Te sobraron '+shots+(shots==1?' tiro.':' tiros.'):'¡Justo con el último tiro!'):'Quedaron '+balls.filter(b=>!b.cue&&!b.in).length+' bolas en la mesa.';
-  $('eTalk').innerHTML=win&&L.boss&&mode==='story'?talkHTML(c,c.outro):'';
+  $('eTalk').innerHTML=win?(L.boss&&mode==='story'?talkHTML(c,c.outro,'pierde'):talkHTML(c,pick(LINES[c.id].react),'pierde')):talkHTML(c,pick(LINES[c.id].taunt),'gana');
   const last=lvl===TB.length-1;
   let nextTxt=null,nextFn=null;
   if(win){
@@ -301,14 +379,14 @@ function finish(win){
 }
 $('eRetry').onclick=()=>start(lvl);
 $('eBack').onclick=()=>mode==='story'?openChap(CH.findIndex(c=>c.id===L.ch)):show('free');
-$('bMenu').onclick=()=>mode==='story'?openChap(CH.findIndex(c=>c.id===L.ch)):show('free');
+$('bMenu').onclick=()=>mode==='vs'?vsAskQuit():mode==='story'?openChap(CH.findIndex(c=>c.id===L.ch)):show('free');
 $('bRetry').onclick=()=>L&&start(lvl);
 
 /* ---------- aiming: tap to point, drag to fine-tune, buttons to nudge ---------- */
 const FINE=.22;
 function toGame(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H]}
 let drag=null;
-const canAim=()=>L&&!moving&&!balls[0].in&&!$('end').classList.contains('on');
+const canAim=()=>L&&!moving&&!balls[0].in&&!$('end').classList.contains('on')&&(mode!=='vs'||(VS.turn===VS.yo&&VS.on&&!VS.fin));
 cv.addEventListener('pointerdown',e=>{unlock();if(!canAim())return;cv.setPointerCapture(e.pointerId);const p=toGame(e);drag={x:p[0],y:p[1],sx:e.clientX,sy:e.clientY,t:performance.now(),moved:0}});
 cv.addEventListener('pointermove',e=>{if(!drag)return;const p=toGame(e),c=balls[0];
   drag.moved=Math.max(drag.moved,Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy));
@@ -334,7 +412,8 @@ pw.addEventListener('pointermove',e=>{if(!charging)return;setPower(Math.max(0,Ma
 pw.addEventListener('pointerup',()=>{if(!charging)return;charging=false;const p=power;setPower(0);if(p<.04||!canAim())return;shoot(p)});
 pw.addEventListener('pointercancel',()=>{charging=false;setPower(0)});
 const MAXV=1750;
-function shoot(p){const c=balls[0];c.vx=Math.cos(aimA)*p*MAXV;c.vy=Math.sin(aimA)*p*MAXV;shots--;moving=true;turnT=0;hud();sfx(240,.35,.05,'square')}
+function shoot(p){if(mode==='vs'){VS.shooter=VS.yo;VS.before=sunkCount();VS.send({t:'tiro',gid:VS.gid,n:VS.n,a:aimA,p})}
+  const c=balls[0];c.vx=Math.cos(aimA)*p*MAXV;c.vy=Math.sin(aimA)*p*MAXV;if(mode!=='vs')shots--;moving=true;turnT=0;hud();sfx(240,.35,.05,'square')}
 function predict(c,dx,dy){
   for(let t=0;t<1600;t+=3){
     const x=c.x+dx*t,y=c.y+dy*t;
@@ -373,7 +452,7 @@ function draw(dt){
   for(const b of balls)if(b.in===1)drawBall(b);
   for(const b of balls)if(!b.in)drawBall(b);
   const c=balls[0];
-  if(!moving&&!c.in&&!$('end').classList.contains('on')){
+  if(!moving&&!c.in&&!$('end').classList.contains('on')&&(mode!=='vs'||(VS.turn===VS.yo&&!VS.fin))){
     const dx=Math.cos(aimA),dy=Math.sin(aimA),pr=predict(c,dx,dy);
     cx.setLineDash([8,9]);cx.lineWidth=2.5;cx.strokeStyle='rgba(255,255,255,.8)';cx.beginPath();cx.moveTo(c.x+dx*R,c.y+dy*R);
     if(pr)cx.lineTo(pr.x,pr.y);else cx.lineTo(c.x+dx*700,c.y+dy*700);cx.stroke();cx.setLineDash([]);
@@ -396,10 +475,181 @@ function loop(now){
     if(moving){acc+=dt;turnT+=dt;while(acc>=1/240){step(1/240);acc-=1/240}
       if(turnT>25)balls.forEach(b=>{if(!b.in){b.vx=b.vy=0}else b.in=2});
       if(allStopped()){acc=0;endTurn()}}
+    if(mode==='vs'&&VS.pend&&(!moving||performance.now()-VS.pendT>4000))vsApply(VS.pend);
     fx.forEach(f=>f.t+=dt);fx=fx.filter(f=>f.t<.6);
     draw(dt)}
   requestAnimationFrame(loop)}
-start(0);show('home');fit();requestAnimationFrame(loop);
+
+/* ================= Jugar con un amigo (por link, como Proa del Plata) ================= */
+const lee=(k,d=null)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const esc2=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const bor=k=>{try{localStorage.removeItem(k)}catch(e){}};
+const Q=new URLSearchParams(location.search);
+// Modo invitación: el código no está escrito acá, solo su huella (la misma que Proa del Plata)
+const HUELLA='95a3df343be732fd0027691ae9e0023b947e8bb590249b4c40016f415d2a3387';
+async function huella(t){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(t).trim().toLowerCase()));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return''}}
+async function probarCodigo(t){if(t&&await huella(t)===HUELLA){esc2('pdp-capitan',String(t).trim().toLowerCase());return true}return false}
+let CAPITAN=false;
+const VS={on:false,red:null,sala:null,yo:'h',gid:null,mesa:null,n:0,score:{h:0,g:0},turn:'h',fin:false,pend:null,pendT:0,tok:null,shooter:null,before:0,
+  send(d){if(VS.red)VS.red.enviar(d)}};
+const PREF='pool-cuyano-v1-';
+const extra=()=>Q.get('peerhost')?'&peerhost='+encodeURIComponent(Q.get('peerhost'))+'&peerport='+(Q.get('peerport')||9000):'';
+const linkSala=()=>location.origin+location.pathname+'?sala='+VS.sala+extra();
+const sunkCount=()=>balls.filter(b=>!b.cue&&b.in).length;
+function nuevaSala(){const a='abcdefghjkmnpqrstuvwxyz23456789';let s='';const r=crypto.getRandomValues(new Uint32Array(6));for(let i=0;i<6;i++)s+=a[r[i]%a.length];return s}
+function cargarPeer(){return new Promise(ok=>{if(window.Peer)return ok(true);const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';sc.onload=()=>ok(true);sc.onerror=()=>ok(false);document.head.appendChild(sc)})}
+function peerOpts(){const o={debug:0};if(Q.get('peerhost'))Object.assign(o,{host:Q.get('peerhost'),port:+Q.get('peerport')||9000,path:'/',secure:false});return o}
+function crearRed({sala,rol,alMensaje,alEstado,alConectar,tok=null,aceptar=()=>true}){
+  let peer=null,conn=null,conectado=false,vivo=true,reint=null,abrir=null;
+  const estado=(t,ok)=>alEstado&&alEstado(t,!!ok);
+  function enviar(d){if(conn&&conn.open){try{conn.send(d);return true}catch(e){}}return false}
+  function enganchar(c){
+    if(conn&&conn!==c){try{conn.close()}catch(e){}}conn=c;
+    c.on('open',()=>{if(conn!==c)return;conectado=true;estado(rol==='h'?'Tu amigo está conectado':'Conectado con tu amigo',true);alConectar&&alConectar()});
+    c.on('data',d=>{if(d&&d.t)alMensaje(d)});
+    c.on('close',()=>{if(conn!==c)return;conectado=false;estado(rol==='h'?'Tu amigo se desconectó… lo espero':'Se cortó. Reconectando…');if(rol==='g'&&vivo)setTimeout(conectar,2500)});
+    c.on('error',e=>console.warn('conn',e));
+  }
+  function crearPeer(id){if(!window.Peer){estado('No cargó el modo online (¿sin internet?)');return null}
+    const p=id?new Peer(id,peerOpts()):new Peer(peerOpts());
+    p.on('disconnected',()=>{if(!p.destroyed&&vivo){estado('Reconectando…');setTimeout(()=>{if(!p.destroyed&&p.disconnected)p.reconnect()},1500)}});return p}
+  function anfitrion(){peer=crearPeer(PREF+sala);if(!peer)return;estado('Abriendo la mesa…');
+    peer.on('open',()=>{if(!conectado)estado('Esperando a tu amigo…')});
+    peer.on('connection',c=>{if(!aceptar(c.metadata&&c.metadata.tok)){c.on('open',()=>{try{c.send({t:'ocupada'})}catch(e){}setTimeout(()=>{try{c.close()}catch(e){}},1500)});return}enganchar(c)});
+    peer.on('error',e=>{if(e.type==='unavailable-id'){estado('Recuperando la mesa…');peer.destroy();setTimeout(()=>vivo&&anfitrion(),3000)}else if(['network','server-error','socket-error','socket-closed'].includes(e.type))estado('Sin conexión, reintento…');else console.warn(e)})}
+  function invitado(){peer=crearPeer(null);if(!peer)return;estado('Conectando…');peer.on('open',conectar);
+    peer.on('error',e=>{if(e.type==='peer-unavailable'){estado('Esperando que tu amigo abra la mesa…');clearTimeout(reint);reint=setTimeout(conectar,4000)}else if(['network','server-error','socket-error','socket-closed'].includes(e.type))estado('Sin conexión, reintento…');else console.warn(e)})}
+  function conectar(){if(!vivo||!peer||peer.destroyed)return;if(peer.disconnected){peer.reconnect();return}if(conn&&conn.open)return;
+    const c=peer.connect(PREF+sala,{reliable:true,metadata:{tok}});enganchar(c);clearTimeout(abrir);
+    abrir=setTimeout(()=>{if(conn===c&&!c.open){estado('No conecta todavía, reintento…');try{c.close()}catch(e){}conectar()}},12000)}
+  const alVolver=()=>{if(document.visibilityState!=='visible'||!peer||peer.destroyed)return;if(peer.disconnected)peer.reconnect();if(rol==='g'&&!(conn&&conn.open))conectar();if(conn&&conn.open)alConectar&&alConectar()};
+  document.addEventListener('visibilitychange',alVolver);
+  if(rol==='h')anfitrion();else invitado();
+  return{enviar,get conectado(){return conectado},cerrar(){vivo=false;document.removeEventListener('visibilitychange',alVolver);try{peer&&peer.destroy()}catch(e){}}};
+}
+function snap(){return{gid:VS.gid,mesa:VS.mesa,n:VS.n,score:VS.score,turn:VS.turn,fin:VS.fin,balls:balls.map(b=>[Math.round(b.x*10)/10,Math.round(b.y*10)/10,b.in?1:0])}}
+function guardarVs(){if(VS.sala)esc2('pool-sala-'+VS.sala,{yo:VS.yo,tok:VS.tok,...snap(),ts:Date.now()})}
+function borrarSala(s){bor('pool-sala-'+s);bor('pool-tok-'+s)}
+function vsHud(){
+  const yo=VS.score[VS.yo],el=VS.score[VS.yo==='h'?'g':'h'];
+  $('shots').innerHTML='<span class="vsb"><span></span><em>–</em><span></span></span><span class="l"></span>';
+  const sp=$('shots').querySelectorAll('.vsb span');sp[0].textContent=yo;sp[1].textContent=el;
+  $('shots').querySelector('.l').textContent='vos – amigo';
+  $('hname').querySelector('span').textContent=VS.fin?'Partido terminado':!VS.on?'Esperando conexión…':moving?(VS.shooter===VS.yo?'Tu tiro':'Tira tu amigo'):VS.turn===VS.yo?'Tu turno':'Turno de tu amigo';
+  $('left').innerHTML=balls.filter(b=>!b.cue&&!b.in).map(b=>'<i style="background-position:'+(-18*b.c)+'px 0"></i>').join('');
+}
+function vsStartTable(mesaId){mode='vs';const i=idx(mesaId);start(i)}
+function vsApply(d){
+  VS.pend=null;if(!d||d.gid!==VS.gid||d.n<=VS.n&&!(d.n===VS.n&&d.fin&&!VS.fin))return;
+  const prev=VS.score[VS.shooter||'h'];
+  d.balls.forEach((q,k)=>{const b=balls[k];if(!b)return;b.x=q[0];b.y=q[1];b.vx=b.vy=0;if(q[2]){if(!b.in){b.in=2;b.s=0}}else{b.in=0;b.s=1}});
+  const gained=(d.score[VS.yo==='h'?'g':'h'])-(VS.score[VS.yo==='h'?'g':'h']);
+  VS.n=d.n;VS.score=d.score;VS.turn=d.turn;VS.fin=d.fin;moving=false;acc=0;VS.shooter=null;
+  guardarVs();hud();
+  if(VS.fin)return setTimeout(vsFinish,700);
+  if(VS.turn===VS.yo){toast(gained>0?'Tu amigo embocó '+gained+'. Te toca':'Te toca');autoAimIfBlocked()}
+  else if(gained>0)toast('Tu amigo embocó y sigue');
+}
+function vsEndTurn(){
+  if(VS.shooter!==VS.yo){moving=false;hud();if(!VS.pend){VS.pendT=performance.now()}return}
+  moving=false;const cue=balls[0],me=VS.yo,other=me==='h'?'g':'h';
+  const sunk=sunkCount()-VS.before;let pts=sunk;
+  if(cueSunk){pts-=1;cueSunk=false;respawn(cue)}
+  VS.score[me]=Math.max(0,VS.score[me]+pts);
+  VS.turn=(sunk>0&&cue.in===0&&pts>=sunk)?me:other;
+  VS.n++;VS.fin=balls.every(b=>b.cue||b.in);VS.shooter=null;
+  const sn=snap();sn.balls.forEach((q,k)=>{balls[k].x=q[0];balls[k].y=q[1]});VS.send({t:'estado',...sn});guardarVs();hud();
+  if(VS.fin)return setTimeout(vsFinish,700);
+  toast(VS.turn===me?(sunk>1?'¡Embocaste '+sunk+'! Seguís':'¡Adentro! Seguís'):pts<0?'Se fue la blanca: −1':'Turno de tu amigo');
+  if(VS.turn===me)autoAimIfBlocked();
+}
+function vsRecibir(d){
+  if(d.t==='ocupada'){const s=VS.sala;cerrarVs();borrarSala(s);return vsModal('Partido completo','Este partido ya tiene dos jugadores. Pedile a quien te invitó un link nuevo.','Entendido',()=>irFuera())}
+  if(d.t==='abandono'){if(d.gid&&VS.gid&&d.gid!==VS.gid)return;const s=VS.sala;cerrarVs();borrarSala(s);if(VS.yo==='g')esc2('pool-fin-'+s,1);
+    return vsModal('Tu amigo abandonó','El partido terminó.',CAPITAN&&VS.yo==='h'?'Volver al inicio':'Salir',()=>irFuera())}
+  if(d.t==='sync'){const st=d.st;if(!st)return;
+    if(VS.yo==='g'&&(!VS.gid||VS.gid!==st.gid)){VS.gid=st.gid;VS.mesa=st.mesa;VS.n=-1;vsStartTable(st.mesa);VS.n=-1;vsApply(st);VS.n=st.n;guardarVs();return}
+    if(st.gid!==VS.gid)return;
+    if(st.n>VS.n){if(moving){VS.pend=st;VS.pendT=performance.now()}else vsApply(st)}
+    else if(st.n<VS.n)VS.send({t:'sync',st:snap()});
+    return}
+  if(d.t==='tiro'){if(d.gid!==VS.gid||d.n!==VS.n||moving)return;
+    const c=balls[0];aimA=d.a;VS.shooter=VS.yo==='h'?'g':'h';VS.before=sunkCount();c.vx=Math.cos(d.a)*d.p*MAXV;c.vy=Math.sin(d.a)*d.p*MAXV;moving=true;turnT=0;hud();sfx(240,.3,.05,'square');return}
+  if(d.t==='estado'){if(d.gid!==VS.gid)return;if(moving){VS.pend=d;VS.pendT=performance.now()}else vsApply(d);return}
+}
+function abrirRed(){
+  VS.red=crearRed({sala:VS.sala,rol:VS.yo,tok:VS.tok,aceptar:t=>{if(!VS.tok){VS.tok=t;guardarVs();return true}return t===VS.tok},
+    alMensaje:vsRecibir,
+    alEstado:(t,ok)=>{VS.on=VS.red?VS.red.conectado:false;for(const id of['shEst','invEst']){const e=$(id);e.querySelector('span').textContent=t;e.classList.toggle('ok',ok)}
+      if(!ok&&L&&mode==='vs'&&!VS.fin)toast(t);hud()},
+    alConectar:()=>{VS.on=true;
+      if(VS.yo==='h'){if(!VS.gid)return;if($('share').classList.contains('on'))show('none');VS.send({t:'sync',st:snap()})}
+      else{if(VS.gid)VS.send({t:'sync',st:snap()})}
+      hud();toast('Conectado con tu amigo')}});
+}
+function cerrarVs(){if(VS.red){VS.red.cerrar();VS.red=null}VS.on=false}
+async function crearPartido(mesaId){
+  if(!CAPITAN)return irFuera();
+  if(!await cargarPeer())return vsModal('Sin conexión','No pude cargar el modo online. Revisá internet y probá de nuevo.','Volver',()=>show('home'));
+  cerrarVs();Object.assign(VS,{yo:'h',sala:nuevaSala(),gid:Math.random().toString(36).slice(2,10),mesa:mesaId,n:0,score:{h:0,g:0},turn:'h',fin:false,tok:null,pend:null,shooter:null});
+  history.replaceState(null,'',location.pathname+'?sala='+VS.sala+extra());
+  vsStartTable(mesaId);guardarVs();abrirRed();
+  const t=TB[idx(mesaId)];$('shTx').textContent='Partido en '+t.name+'. Tu amigo entra con este link y juega solo este partido.';
+  $('shLink').textContent=linkSala();$('shWa').href='https://wa.me/?text='+encodeURIComponent('¡Te desafío a un pool en Pool Cuyano! 🎱 Entrá acá: '+linkSala());
+  $('shEst').classList.remove('ok');$('shEst').querySelector('span').textContent='Esperando a tu amigo…';show('share');
+}
+$('shCopy').onclick=async()=>{try{await navigator.clipboard.writeText(linkSala());$('shCopy').textContent='¡Copiado!'}catch(e){const r=document.createRange();r.selectNodeContents($('shLink'));getSelection().removeAllRanges();getSelection().addRange(r);$('shCopy').textContent='Seleccionado'}setTimeout(()=>$('shCopy').textContent='Copiar link',1500)};
+$('shCancel').onclick=()=>{const s=VS.sala;cerrarVs();borrarSala(s);history.replaceState(null,'',location.pathname);mode='free';show('home')};
+function renderVsPick(){$('vsList').innerHTML=CH.map(c=>'<p class="grp">'+esc(c.name)+'</p><div class="tbls">'+chTables(c).map(([t,i])=>tbCard(t,i)).join('')+'</div>').join('')+'<p class="note">Para jugar con un amigo podés usar las mesas que ya desbloqueaste.</p>'}
+$('vsList').onclick=e=>{const b=e.target.closest('.tb');if(!b)return;const i=+b.dataset.i;if(!unlocked(i))return toastMenu(b);crearPartido(TB[i].id)};
+$('goVs').onclick=()=>{unlock();show('vsPick')};
+function vsModal(t,p,a,fa,b,fb){$('vmT').textContent=t;$('vmP').textContent=p;$('vmA').textContent=a;$('vmA').onclick=()=>{$('vsm').classList.remove('on');fa&&fa()};
+  $('vmB').hidden=!b;if(b){$('vmB').textContent=b;$('vmB').onclick=()=>{$('vsm').classList.remove('on');fb&&fb()}}$('vsm').classList.add('on')}
+function vsAskQuit(){vsModal('¿Abandonar el partido?',VS.fin?'Se cierra el partido.':'Tu amigo gana este partido y se le cierra la mesa.','Abandonar',()=>{VS.send({t:'abandono',gid:VS.gid});const s=VS.sala;setTimeout(()=>{cerrarVs();borrarSala(s);if(VS.yo==='g')esc2('pool-fin-'+s,1);irFuera()},300)},'Seguir jugando')}
+function irFuera(){history.replaceState(null,'',location.pathname+(extra()?'?'+extra().slice(1):''));L=L;mode='free';
+  if(CAPITAN&&VS.yo==='h'){show('home')}else{VS.yo='h';proximo('¡Gracias por jugar! Pool Cuyano llega pronto a Play Store.')}}
+function vsFinish(){
+  const me=VS.yo,yo=VS.score[me],el=VS.score[me==='h'?'g':'h'];
+  $('eT').textContent=yo>el?'¡Ganaste!':yo<el?'Ganó tu amigo':'¡Empate!';
+  $('eS').innerHTML='';$('eP').textContent='Resultado: vos '+yo+' – '+el+' tu amigo.';
+  $('eTalk').innerHTML='';
+  // al terminar se cierra la partida para el invitado: no queda revancha ni mesa abierta
+  const s=VS.sala;borrarSala(s);if(me==='g')esc2('pool-fin-'+s,1);
+  setTimeout(cerrarVs,1500);
+  if(me==='h'&&CAPITAN){$('eNext').style.display='block';$('eNext').textContent='Otro partido';$('eNext').onclick=()=>{$('end').classList.remove('on');show('vsPick')};
+    $('eRetry').style.display='none';$('eBack').textContent='Volver al inicio';$('eBack').onclick=()=>{$('end').classList.remove('on');irFuera()}}
+  else{$('eNext').style.display='block';$('eNext').textContent='Salir';$('eNext').onclick=()=>{$('end').classList.remove('on');irFuera()};$('eRetry').style.display='none';$('eBack').style.display='none'}
+  $('end').classList.add('on');sfx(660,.2,.15);setTimeout(()=>sfx(880,.2,.25),140);
+}
+function resetEnd(){$('eRetry').style.display='';$('eBack').style.display='';$('eBack').textContent='Volver';
+  $('eBack').onclick=()=>mode==='story'?openChap(CH.findIndex(c=>c.id===L.ch)):show('free')}
+function proximo(msg){$('proxTx').textContent=msg||'Si te invitaron a un partido, abrí el link que te mandaron.';show('prox')}
+let toques=0,toqT=0;
+$('proxLogo').addEventListener('click',()=>{const a=Date.now();toques=a-toqT<900?toques+1:1;toqT=a;if(toques>=5){$('codForm').hidden=false;$('codIn').focus()}});
+$('codForm').addEventListener('submit',async e=>{e.preventDefault();if(await probarCodigo($('codIn').value)){CAPITAN=true;$('codForm').hidden=true;show('home');toast('¡Bienvenido, capitán!')}else{$('codIn').value='';$('codIn').placeholder='Ese código no es'}});
+async function entrarInvitado(sala){
+  if(!await cargarPeer()){$('invEst').hidden=false;$('invEst').querySelector('span').textContent='No cargó el modo online (¿sin internet?)';return}
+  if(!lee('pool-tok-'+sala))esc2('pool-tok-'+sala,crypto.getRandomValues(new Uint32Array(4)).join('-'));
+  Object.assign(VS,{yo:'g',sala,tok:lee('pool-tok-'+sala),gid:null,n:0,score:{h:0,g:0},turn:'h',fin:false});
+  $('invEst').hidden=false;$('invGo').hidden=true;abrirRed();
+}
+async function boot(){
+  if(Q.get('capitan')){await probarCodigo(Q.get('capitan'));Q.delete('capitan');history.replaceState(null,'',location.pathname+(Q.toString()?'?'+Q:''))}
+  const k=lee('pdp-capitan');CAPITAN=!!k&&await huella(k)===HUELLA;
+  const sala=Q.get('sala');
+  if(sala){
+    const g=lee('pool-sala-'+sala);
+    if(lee('pool-fin-'+sala)&&!g)return proximo('Ese partido ya terminó. ¡Gracias por jugar! Pool Cuyano llega pronto a Play Store.');
+    if(g&&Date.now()-(g.ts||0)<3*864e5){ // volver a un partido guardado
+      if(!await cargarPeer())return proximo('No cargó el modo online (¿sin internet?)');
+      Object.assign(VS,{yo:g.yo,sala,tok:g.tok||lee('pool-tok-'+sala),gid:g.gid,mesa:g.mesa,n:0,score:g.score,turn:g.turn,fin:!!g.fin});
+      vsStartTable(g.mesa);VS.n=-1;vsApply({...g});VS.n=g.n;abrirRed();return}
+    $('invImg').src='lugar_bar.jpg';$('invTx').textContent='Un amigo te invitó a jugar al pool en una mesa rara de Mendoza.';
+    $('invGo').onclick=()=>{unlock();entrarInvitado(sala)};show('inv');return}
+  if(!CAPITAN)return proximo();
+  show('home');
+}
+start(0);show('none');fit();requestAnimationFrame(loop);boot();
 }
 </script>
 </body>

@@ -6,6 +6,15 @@ el bar de la esquina, la bodega, el dique Potrerillos, el viento Zonda, el Aconc
 
 Jugar: https://robertozapata-has.github.io/pool/
 
+## Acceso
+Como Proa del Plata, el juego está en modo invitación: sin el código de capitán se ve el cartel "Próximamente en Play Store".
+El capitán entra con `?capitan=CÓDIGO` o tocando 5 veces el logo (es el mismo código que Proa del Plata).
+
+## Jugar con un amigo
+El capitán elige una mesa y le manda el link por WhatsApp (conexión directa con PeerJS, sin servidor propio).
+Juegan por turnos: cada bola embocada suma un punto y seguís tirando; si se te va la blanca, restás un punto.
+Cuando termina el partido se le cierra la mesa al invitado: no puede reabrirla ni crear partidas y ve el cartel de Play Store.
+
 ## Cómo se juega
 - Tocá la mesa para apuntar; arrastrá el dedo para afinar y usá las flechas para ajustes mínimos.
 - Deslizá la barra de abajo para cargar fuerza y soltá para tirar.
@@ -14,6 +23,7 @@ Jugar: https://robertozapata-has.github.io/pool/
 ## Carpetas
 - `index.html`: el juego completo (HTML + JS, sin dependencias).
 - `mesa_*.jpg` y `lugar_*.jpg`: mesas y lugares renderizados en Blender.
+- `cara_*_habla|gana|pierde.jpg`: caras de los rivales (hechas con Gemini).
 - `herramientas/`
   - `gen2.py` y `gen3.py`: definen las mesas (forma, troneras, obstáculos, zonas, viento) y generan `game.json` / `game_blender.json`.
   - `render_blender.py`: arma cada mesa y su entorno en Blender y renderiza la vista cenital (`render_table2`) y la escena del lugar (`render_scene2`).
