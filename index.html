@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Pool Cuyano</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#3a1e0f">
+<link rel="apple-touch-icon" href="icono-192.png">
+<link rel="icon" href="icono-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -14,6 +18,7 @@
    LAYOUT: vertical para el cel; HUD de madera arriba, taco abajo */
 :root{color-scheme:dark;--bg:#0c0a0f;--ink:#f3ecdc;--dim:#b3a892;--acc:#e9c46a;--wood:linear-gradient(#5c3218,#3a1e0f)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
 html,body{height:100%;margin:0}
 body{background:radial-gradient(ellipse at 50% 0%,#221a26 0%,var(--bg) 70%);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
 button{font:inherit;color:inherit;cursor:pointer}
@@ -51,7 +56,6 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
     <button class="hb" id="bMenu" aria-label="Volver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
     <img id="hface" alt="" hidden><div id="hname"><b>Pool Cuyano</b><span></span></div>
     <div id="shots"><span class="n">0</span><span class="l">tiros</span></div>
-    <button class="hb" id="bRetry" aria-label="Reintentar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v5h5"/></svg></button>
   </div>
   <div id="stage"><canvas id="cv"></canvas><div id="left"></div><div id="toast"></div></div>
   <div id="ctl" class="bar">
@@ -125,29 +129,37 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .vsb{display:flex;gap:6px;align-items:center;justify-content:flex-end;font-family:Bungee,sans-serif;font-size:22px;line-height:1;color:var(--acc)}
 .vsb em{font-style:normal;color:#e8d3b4;font-size:16px}
 .ov.dim{background:#07050acc}
+.dif{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:#00000055;border-radius:14px;padding:5px;margin:4px 0 14px}
+.dif button{min-height:44px;border:0;border-radius:10px;background:transparent;color:var(--dim);font:700 15px Rubik,sans-serif;line-height:1.1}
+.dif button small{display:block;font-weight:400;font-size:12px;opacity:.85}
+.dif button[aria-pressed=true]{background:var(--acc);color:#2a1606}
+.difl{font-size:14px;color:var(--dim);margin:6px 0 0}
 </style>
 <div class="ov on" id="home"><div class="wrap">
   <h1 class="logo">Pool<br><em>Cuyano</em></h1>
   <p class="sub">Un recorrido por Mendoza: cada lugar tiene su mesa rara y un rival que no se deja ganar.</p>
   <img class="hero" src="lugar_bar.jpg" alt="Mesa de pool en un bar">
-  <button class="big" id="goStory"><span>Modo historia<small id="progTxt"></small></span><span>›</span></button>
+  <button class="big" id="goStory"><span>Jugar<small id="progTxt"></small></span><span>›</span></button>
   <button class="big alt" id="goFree"><span>Mesa libre<small>Elegí cualquier mesa que ya desbloqueaste</small></span><span>›</span></button>
+  <button class="big alt" id="goInst" hidden><span>Instalar en el cel<small>Queda como una app en tu pantalla de inicio</small></span><span>⬇</span></button>
   <button class="big alt" id="goVs"><span>Jugar con un amigo<small>Le mandás un link por WhatsApp</small></span><span>›</span></button>
   <p class="note">Mesas y lugares modelados en Blender.</p>
 </div></div>
 <div class="ov" id="story"><div class="wrap">
-  <div class="top"><button class="hb" data-back="home" aria-label="Volver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Modo historia</h2></div>
+  <div class="top"><button class="hb" data-back="home" aria-label="Volver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Jugar</h2></div>
   <div class="chs" id="chList"></div>
 </div></div>
 <div class="ov" id="chap"><div class="wrap">
   <div class="top"><button class="hb" data-back="story" aria-label="Volver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="chTitle"></h2></div>
   <img class="hero" id="chImg" alt="">
   <div class="talk" id="chTalk"></div>
+  <p class="difl">Dificultad</p><div class="dif" data-dif></div>
   <div class="tbls" id="chTables"></div>
   <button class="btn" id="chPlay">Jugar</button>
 </div></div>
 <div class="ov" id="free"><div class="wrap">
   <div class="top"><button class="hb" data-back="home" aria-label="Volver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Mesa libre</h2></div>
+  <p class="difl">Dificultad</p><div class="dif" data-dif></div>
   <div id="freeList"></div>
 </div></div>
 <div class="ov" id="prox"><div class="wrap">
@@ -165,7 +177,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 </div></div>
 <div class="ov" id="vsPick"><div class="wrap">
   <div class="top"><button class="hb" data-back="home" aria-label="Volver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Elegí la mesa</h2></div>
-  <p class="sub">Juegan por turnos en la misma mesa. Cada bola que embocás suma un punto y seguís tirando; si se te va la blanca perdés un punto. Gana el que más emboca.</p>
+  <p class="sub">Tiran uno y uno, por turnos, en la misma mesa. Cada bola que embocás suma un punto; si se te va la blanca perdés uno. Gana el que más emboca.</p>
   <div id="vsList"></div>
 </div></div>
 <div class="ov dim" id="share"><div class="box">
@@ -217,7 +229,11 @@ const unlock=()=>{if(!ac){try{ac=new(window.AudioContext||window.webkitAudioCont
 
 /* ---------- screens ---------- */
 const OV=['home','story','chap','free','end','prox','inv','vsPick','share','vsm','duel'];
-function show(id){OV.forEach(o=>$(o).classList.toggle('on',o===id));if(id==='vsPick')renderVsPick();if(id==='home')$('progTxt').textContent=Math.min(S.prog,TB.length)+' de '+TB.length+' mesas ganadas';if(id==='story')renderStory();if(id==='free')renderFree()}
+const DIF={facil:{n:'Fácil',x:5,d:'+5 tiros'},normal:{n:'Normal',x:2,d:'+2 tiros'},dificil:{n:'Difícil',x:0,d:'justo'}};
+if(!DIF[S.dif])S.dif='normal';
+function renderDif(){document.querySelectorAll('[data-dif]').forEach(el=>{el.innerHTML=Object.entries(DIF).map(([k,v])=>'<button data-k="'+k+'" aria-pressed="'+(S.dif===k)+'">'+v.n+'<small>'+v.d+'</small></button>').join('')})}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-dif] button');if(!b)return;S.dif=b.dataset.k;save();renderDif()});
+function show(id){OV.forEach(o=>$(o).classList.toggle('on',o===id));renderDif();if(id==='vsPick')renderVsPick();if(id==='home')$('progTxt').textContent=Math.min(S.prog,TB.length)+' de '+TB.length+' mesas ganadas';if(id==='story')renderStory();if(id==='free')renderFree()}
 document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>show(b.dataset.back));
 $('goStory').onclick=()=>{unlock();show('story')};$('goFree').onclick=()=>{unlock();show('free')};
 const idx=id=>TB.findIndex(t=>t.id===id);
@@ -269,11 +285,11 @@ function start(i){
   bumps=L.bumpers.map(b=>({x:b[0],y:b[1],r:b[2]}));
   balls=[{x:L.cue[0],y:L.cue[1],vx:0,vy:0,c:0,cue:1,in:0,s:1}];
   L.balls.forEach((p,k)=>balls.push({x:p[0],y:p[1],vx:0,vy:0,c:1+k%8,in:0,s:1}));
-  shots=L.shots;moving=false;cueSunk=false;fx=[];power=0;charging=false;autoAim();
+  shots=L.shots+(mode==='vs'?0:DIF[S.dif].x);moving=false;cueSunk=false;fx=[];power=0;charging=false;autoAim();
   const c=CH.find(c=>c.id===L.ch);
   $('hname').querySelector('b').textContent=L.name;$('hname').querySelector('span').textContent=L.tip;
   const hf=$('hface');hf.hidden=!(L.boss&&mode!=='vs');if(!hf.hidden){hf.src=face(c,'habla');hf.alt=c.rival}
-  $('bRetry').hidden=mode==='vs';
+  if(mode!=='vs')$('hname').querySelector('span').textContent=L.tip+' · '+DIF[S.dif].n;
   hud();show('none');setPower(0);
   if(mode==='vs'){toast(L.name);return}
   if(L.boss&&mode==='story'&&!duelSeen[L.id]){duelSeen[L.id]=1;duel(c,()=>toast('Desafío de '+c.rival));return}
@@ -372,6 +388,7 @@ function finish(win){
     else if(mode==='story'){const nc=TB[lvl+1].ch!==L.ch;nextTxt=nc?'Siguiente lugar':'Siguiente mesa';nextFn=nc?()=>openChap(CH.findIndex(c=>c.id===TB[lvl+1].ch)):()=>start(lvl+1)}
     else{nextTxt='Elegir otra mesa';nextFn=()=>show('free')}
   }
+  if(!win&&S.dif!=='facil'){const easier=S.dif==='dificil'?'normal':'facil';nextTxt='Probar en '+DIF[easier].n.toLowerCase()+' ('+DIF[easier].d+')';nextFn=()=>{S.dif=easier;save();start(lvl)}}
   $('eNext').style.display=nextTxt?'block':'none';if(nextTxt){$('eNext').textContent=nextTxt;$('eNext').onclick=nextFn}
   if(newly&&TB[lvl+1]&&TB[lvl+1].ch!==L.ch)$('eP').textContent+=' Se desbloqueó un lugar nuevo.';
   $('end').classList.add('on');
@@ -380,7 +397,6 @@ function finish(win){
 $('eRetry').onclick=()=>start(lvl);
 $('eBack').onclick=()=>mode==='story'?openChap(CH.findIndex(c=>c.id===L.ch)):show('free');
 $('bMenu').onclick=()=>mode==='vs'?vsAskQuit():mode==='story'?openChap(CH.findIndex(c=>c.id===L.ch)):show('free');
-$('bRetry').onclick=()=>L&&start(lvl);
 
 /* ---------- aiming: tap to point, drag to fine-tune, buttons to nudge ---------- */
 const FINE=.22;
@@ -490,7 +506,7 @@ const HUELLA='95a3df343be732fd0027691ae9e0023b947e8bb590249b4c40016f415d2a3387';
 async function huella(t){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(t).trim().toLowerCase()));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return''}}
 async function probarCodigo(t){if(t&&await huella(t)===HUELLA){esc2('pdp-capitan',String(t).trim().toLowerCase());return true}return false}
 let CAPITAN=false;
-const VS={on:false,red:null,sala:null,yo:'h',gid:null,mesa:null,n:0,score:{h:0,g:0},turn:'h',fin:false,pend:null,pendT:0,tok:null,shooter:null,before:0,
+const VS={starter:'h',on:false,red:null,sala:null,yo:'h',gid:null,mesa:null,n:0,score:{h:0,g:0},turn:'h',fin:false,pend:null,pendT:0,tok:null,shooter:null,before:0,
   send(d){if(VS.red)VS.red.enviar(d)}};
 const PREF='pool-cuyano-v1-';
 const extra=()=>Q.get('peerhost')?'&peerhost='+encodeURIComponent(Q.get('peerhost'))+'&peerport='+(Q.get('peerport')||9000):'';
@@ -548,7 +564,6 @@ function vsApply(d){
   guardarVs();hud();
   if(VS.fin)return setTimeout(vsFinish,700);
   if(VS.turn===VS.yo){toast(gained>0?'Tu amigo embocó '+gained+'. Te toca':'Te toca');autoAimIfBlocked()}
-  else if(gained>0)toast('Tu amigo embocó y sigue');
 }
 function vsEndTurn(){
   if(VS.shooter!==VS.yo){moving=false;hud();if(!VS.pend){VS.pendT=performance.now()}return}
@@ -556,19 +571,23 @@ function vsEndTurn(){
   const sunk=sunkCount()-VS.before;let pts=sunk;
   if(cueSunk){pts-=1;cueSunk=false;respawn(cue)}
   VS.score[me]=Math.max(0,VS.score[me]+pts);
-  VS.turn=(sunk>0&&cue.in===0&&pts>=sunk)?me:other;
+  VS.turn=other;
   VS.n++;VS.fin=balls.every(b=>b.cue||b.in);VS.shooter=null;
   const sn=snap();sn.balls.forEach((q,k)=>{balls[k].x=q[0];balls[k].y=q[1]});VS.send({t:'estado',...sn});guardarVs();hud();
   if(VS.fin)return setTimeout(vsFinish,700);
-  toast(VS.turn===me?(sunk>1?'¡Embocaste '+sunk+'! Seguís':'¡Adentro! Seguís'):pts<0?'Se fue la blanca: −1':'Turno de tu amigo');
+  toast(pts<0?'Se fue la blanca: −1':sunk>1?'¡Embocaste '+sunk+'!':sunk===1?'¡Adentro! +1':'Turno de tu amigo');
   if(VS.turn===me)autoAimIfBlocked();
 }
 function vsRecibir(d){
   if(d.t==='ocupada'){const s=VS.sala;cerrarVs();borrarSala(s);return vsModal('Partido completo','Este partido ya tiene dos jugadores. Pedile a quien te invitó un link nuevo.','Entendido',()=>irFuera())}
-  if(d.t==='abandono'){if(d.gid&&VS.gid&&d.gid!==VS.gid)return;const s=VS.sala;cerrarVs();borrarSala(s);if(VS.yo==='g')esc2('pool-fin-'+s,1);
-    return vsModal('Tu amigo abandonó','El partido terminó.',CAPITAN&&VS.yo==='h'?'Volver al inicio':'Salir',()=>irFuera())}
+  if(d.t==='abandono'){if(d.gid&&VS.gid&&d.gid!==VS.gid)return;const fin=VS.fin,s=VS.sala;cerrarVs();borrarSala(s);if(VS.yo==='g')esc2('pool-fin-'+s,1);$('end').classList.remove('on');
+    return vsModal(fin?'Tu amigo se fue':'Tu amigo abandonó',fin?'Se cerró la mesa.':'El partido terminó.',CAPITAN&&VS.yo==='h'?'Volver al inicio':'Salir',()=>irFuera())}
+  if(d.t==='cierre'){const s=VS.sala;cerrarVs();borrarSala(s);esc2('pool-fin-'+s,1);
+    $('eP').textContent+=' Tu amigo no dio la revancha. ¡Gracias por jugar!';$('eBack').style.display='none';$('eRetry').style.display='none';
+    $('eNext').style.display='block';$('eNext').textContent='Salir';$('eNext').onclick=()=>{$('end').classList.remove('on');irFuera()};
+    if(!$('end').classList.contains('on'))vsModal('Partido terminado','Tu amigo cerró la mesa. ¡Gracias por jugar!','Salir',()=>irFuera());return}
   if(d.t==='sync'){const st=d.st;if(!st)return;
-    if(VS.yo==='g'&&(!VS.gid||VS.gid!==st.gid)){VS.gid=st.gid;VS.mesa=st.mesa;VS.n=-1;vsStartTable(st.mesa);VS.n=-1;vsApply(st);VS.n=st.n;guardarVs();return}
+    if(VS.yo==='g'&&(!VS.gid||VS.gid!==st.gid)){const rev=!!VS.gid;VS.gid=st.gid;VS.mesa=st.mesa;VS.fin=false;VS.score={h:0,g:0};VS.n=-1;vsStartTable(st.mesa);VS.n=-1;vsApply(st);VS.n=st.n;guardarVs();if(rev)toast(VS.turn==='g'?'¡Revancha! Empezás vos':'¡Revancha! Empieza tu amigo');return}
     if(st.gid!==VS.gid)return;
     if(st.n>VS.n){if(moving){VS.pend=st;VS.pendT=performance.now()}else vsApply(st)}
     else if(st.n<VS.n)VS.send({t:'sync',st:snap()});
@@ -612,14 +631,28 @@ function vsFinish(){
   const me=VS.yo,yo=VS.score[me],el=VS.score[me==='h'?'g':'h'];
   $('eT').textContent=yo>el?'¡Ganaste!':yo<el?'Ganó tu amigo':'¡Empate!';
   $('eS').innerHTML='';$('eP').textContent='Resultado: vos '+yo+' – '+el+' tu amigo.';
-  $('eTalk').innerHTML='';
-  // al terminar se cierra la partida para el invitado: no queda revancha ni mesa abierta
-  const s=VS.sala;borrarSala(s);if(me==='g')esc2('pool-fin-'+s,1);
-  setTimeout(cerrarVs,1500);
-  if(me==='h'&&CAPITAN){$('eNext').style.display='block';$('eNext').textContent='Otro partido';$('eNext').onclick=()=>{$('end').classList.remove('on');show('vsPick')};
-    $('eRetry').style.display='none';$('eBack').textContent='Volver al inicio';$('eBack').onclick=()=>{$('end').classList.remove('on');irFuera()}}
-  else{$('eNext').style.display='block';$('eNext').textContent='Salir';$('eNext').onclick=()=>{$('end').classList.remove('on');irFuera()};$('eRetry').style.display='none';$('eBack').style.display='none'}
+  $('eTalk').innerHTML='';$('eRetry').style.display='none';
+  if(me==='h'){ // el anfitrión decide si da la revancha
+    $('eP').textContent+=' ¿Le das la revancha?';
+    $('eNext').style.display='block';$('eNext').textContent='Dar la revancha';$('eNext').onclick=vsRevancha;
+    $('eBack').style.display='block';$('eBack').textContent='No, terminar';$('eBack').onclick=vsCerrar;
+  }else{ // el invitado espera la decisión; si se va, se le cierra la partida
+    $('eP').textContent+=' Esperando si tu amigo te da la revancha…';
+    $('eNext').style.display='none';
+    $('eBack').style.display='block';$('eBack').textContent='Salir';$('eBack').onclick=()=>{VS.send({t:'abandono',gid:VS.gid});const s=VS.sala;setTimeout(()=>{cerrarVs();borrarSala(s);esc2('pool-fin-'+s,1);$('end').classList.remove('on');irFuera()},300)};
+  }
   $('end').classList.add('on');sfx(660,.2,.15);setTimeout(()=>sfx(880,.2,.25),140);
+}
+function vsRevancha(){
+  if(!VS.on){toast('Tu amigo no está conectado');return}
+  VS.starter=VS.starter==='h'?'g':'h';
+  Object.assign(VS,{gid:Math.random().toString(36).slice(2,10),n:0,score:{h:0,g:0},turn:VS.starter,fin:false,pend:null,shooter:null});
+  vsStartTable(VS.mesa);guardarVs();VS.send({t:'sync',st:snap()});toast(VS.turn==='h'?'¡Revancha! Empezás vos':'¡Revancha! Empieza tu amigo');
+}
+function vsCerrar(){
+  VS.send({t:'cierre',gid:VS.gid});const s=VS.sala;
+  setTimeout(()=>{cerrarVs();borrarSala(s)},400);
+  $('end').classList.remove('on');irFuera();
 }
 function resetEnd(){$('eRetry').style.display='';$('eBack').style.display='';$('eBack').textContent='Volver';
   $('eBack').onclick=()=>mode==='story'?openChap(CH.findIndex(c=>c.id===L.ch)):show('free')}
@@ -633,7 +666,15 @@ async function entrarInvitado(sala){
   Object.assign(VS,{yo:'g',sala,tok:lee('pool-tok-'+sala),gid:null,n:0,score:{h:0,g:0},turn:'h',fin:false});
   $('invEst').hidden=false;$('invGo').hidden=true;abrirRed();
 }
+let instEv=null;
+const esIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.MSStream,instalada=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('goInst').hidden=false});
+addEventListener('appinstalled',()=>{instEv=null;$('goInst').hidden=true;toast('¡Instalado!')});
+if(esIOS&&!instalada())$('goInst').hidden=false;
+$('goInst').onclick=async()=>{unlock();if(instEv){instEv.prompt();try{const r=await instEv.userChoice;if(r.outcome==='accepted')$('goInst').hidden=true}catch(e){}instEv=null;return}
+  vsModal('Instalar en el cel',esIOS?'En Safari tocá el botón Compartir (el cuadrado con la flecha) y elegí «Agregar a inicio».':'Abrí el menú del navegador (los tres puntitos) y elegí «Instalar app» o «Agregar a la pantalla principal».','Entendido')};
 async function boot(){
+  try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude|anthropic/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
   if(Q.get('capitan')){await probarCodigo(Q.get('capitan'));Q.delete('capitan');history.replaceState(null,'',location.pathname+(Q.toString()?'?'+Q:''))}
   const k=lee('pdp-capitan');CAPITAN=!!k&&await huella(k)===HUELLA;
   const sala=Q.get('sala');

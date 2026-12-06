@@ -12,8 +12,14 @@ El capitán entra con `?capitan=CÓDIGO` o tocando 5 veces el logo (es el mismo 
 
 ## Jugar con un amigo
 El capitán elige una mesa y le manda el link por WhatsApp (conexión directa con PeerJS, sin servidor propio).
-Juegan por turnos: cada bola embocada suma un punto y seguís tirando; si se te va la blanca, restás un punto.
-Cuando termina el partido se le cierra la mesa al invitado: no puede reabrirla ni crear partidas y ve el cartel de Play Store.
+Tiran uno y uno, por turnos: cada bola embocada suma un punto; si se te va la blanca, restás un punto.
+Al terminar, el anfitrión decide si da la revancha. Si no la da (o el invitado se va), se le cierra la mesa al invitado: no puede reabrirla ni crear partidas y ve el cartel de Play Store.
+
+## Dificultad
+Fácil (+5 tiros), Normal (+2) y Difícil (los tiros justos calibrados con el bot). Se elige en la pantalla de cada lugar o en Mesa libre.
+
+## Instalar
+Botón «Instalar en el cel» en el inicio (PWA con `manifest.webmanifest` y `sw.js`; funciona sin señal salvo el modo con un amigo).
 
 ## Cómo se juega
 - Tocá la mesa para apuntar; arrastrá el dedo para afinar y usá las flechas para ajustes mínimos.
