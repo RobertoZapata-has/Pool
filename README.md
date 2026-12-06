@@ -1,1 +1,20 @@
 # Pool Cuyano
+
+Juego de pool con mesas de formas raras y tiros contados, en un recorrido por Mendoza:
+el bar de la esquina, la bodega, el dique Potrerillos, el viento Zonda, el Aconcagua y la Vendimia.
+30 mesas (5 por lugar, la última contra el rival de cada lugar), modo historia con desbloqueo y modo mesa libre.
+
+Jugar: https://robertozapata-has.github.io/pool/
+
+## Cómo se juega
+- Tocá la mesa para apuntar; arrastrá el dedo para afinar y usá las flechas para ajustes mínimos.
+- Deslizá la barra de abajo para cargar fuerza y soltá para tirar.
+- Si se te va la blanca perdés un tiro extra. Según los tiros que te sobren, ganás de 1 a 3 estrellas.
+
+## Carpetas
+- `index.html`: el juego completo (HTML + JS, sin dependencias).
+- `mesa_*.jpg` y `lugar_*.jpg`: mesas y lugares renderizados en Blender.
+- `herramientas/`
+  - `gen2.py` y `gen3.py`: definen las mesas (forma, troneras, obstáculos, zonas, viento) y generan `game.json` / `game_blender.json`.
+  - `render_blender.py`: arma cada mesa y su entorno en Blender y renderiza la vista cenital (`render_table2`) y la escena del lugar (`render_scene2`).
+  - `solver.py`: bot que juega cada mesa para calibrar el límite de tiros (`shots.json`).

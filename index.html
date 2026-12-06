@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Pool Cuyano</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: salón de pool mendocino de noche, arcade, con humor de barrio
+   IDEA: un recorrido por Mendoza donde cada lugar tiene su mesa rara y su rival
+   PICTURE: las mesas y los lugares renderizados en Blender ocupan la pantalla
+   COLOUR and TYPE: negro humo, crema de luz de lámpara, acento dorado; Bungee + Rubik
+   LAYOUT: vertical para el cel; HUD de madera arriba, taco abajo */
+:root{color-scheme:dark;--bg:#0c0a0f;--ink:#f3ecdc;--dim:#b3a892;--acc:#e9c46a;--wood:linear-gradient(#5c3218,#3a1e0f)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:radial-gradient(ellipse at 50% 0%,#221a26 0%,var(--bg) 70%);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center}
+.bar{width:100%;max-width:640px;display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--wood)}
+#hud{border-bottom:2px solid #1c0d05;box-shadow:0 4px 14px #0009}
+.hb{width:44px;height:44px;border-radius:12px;border:1px solid #0006;background:#00000033;display:grid;place-items:center;flex:none}
+.hb svg{width:22px;height:22px}
+#hname{flex:1;line-height:1.15}
+#hname b{font-family:Bungee,sans-serif;font-weight:400;font-size:16px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hname span{font-size:13px;color:#e8d3b4;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#shots{display:flex;flex-direction:column;align-items:flex-end;flex:none}
+#shots .n{font-family:Bungee,sans-serif;font-size:24px;line-height:1;color:var(--acc)}
+#shots .l{font-size:13px;color:#e8d3b4}
+#stage{flex:1;width:100%;display:grid;place-items:center;position:relative}
+#cv{display:block;touch-action:none;border-radius:6px;box-shadow:0 20px 60px #000c}
+#left{position:absolute;left:50%;transform:translateX(-50%);bottom:4px;display:flex;gap:4px;padding:5px 9px;border-radius:99px;background:#000a;pointer-events:none}
+#left i{width:18px;height:18px;border-radius:50%;background-image:url(bolas.png);background-size:auto 18px;display:block}
+#toast{position:absolute;top:16%;left:50%;transform:translate(-50%,0);font-family:Bungee,sans-serif;font-size:22px;color:var(--acc);text-shadow:0 3px 0 #000,0 0 18px #000;pointer-events:none;opacity:0;transition:opacity .25s,transform .25s;white-space:nowrap}
+#toast.on{opacity:1;transform:translate(-50%,-8px)}
+#ctl{border-top:2px solid #1c0d05;padding:10px;gap:8px}
+#power{flex:1;height:52px;border-radius:26px;background:#00000055;border:1px solid #0008;position:relative;touch-action:none;overflow:hidden}
+#pfill{position:absolute;inset:0;width:0;background:linear-gradient(90deg,#e9c46a,#f4a259,#e76f51);opacity:.85}
+#pknob{position:absolute;top:4px;left:4px;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#e8dcc4 40%,#a99f8c);box-shadow:0 3px 8px #000a}
+#plabel{position:absolute;inset:0;display:grid;place-items:center;font-size:13px;color:#f3ecdcbb;pointer-events:none;padding-left:40px}
+</style>
+<div id="app">
+  <div id="hud" class="bar">
+    <button class="hb" id="bMenu" aria-label="Volver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div id="hname"><b>Pool Cuyano</b><span></span></div>
+    <div id="shots"><span class="n">0</span><span class="l">tiros</span></div>
+    <button class="hb" id="bRetry" aria-label="Reintentar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v5h5"/></svg></button>
+  </div>
+  <div id="stage"><canvas id="cv"></canvas><div id="left"></div><div id="toast"></div></div>
+  <div id="ctl" class="bar">
+    <button class="hb" id="nL" aria-label="Girar a la izquierda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 7a7 7 0 1 0 8 0M9 7V2M9 7H4"/></svg></button>
+    <div id="power" aria-label="Fuerza del tiro"><div id="pfill"></div><div id="plabel">Deslizá y soltá para tirar</div><div id="pknob"></div></div>
+    <button class="hb" id="nR" aria-label="Girar a la derecha"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 7a7 7 0 1 1-8 0M15 7V2M15 7h5"/></svg></button>
+  </div>
+</div>
+
+<style>
+.ov{position:fixed;inset:0;background:#0c0a0f;display:none;overflow:auto;z-index:5}
+.ov.on{display:block}
+.wrap{max-width:640px;margin:0 auto;padding:22px 18px 40px}
+.logo{font-family:Bungee,sans-serif;font-size:clamp(42px,13vw,64px);line-height:.95;margin:8px 0 6px;text-shadow:0 4px 0 #3a1e0f,0 0 40px #e9c46a44}
+.logo em{font-style:normal;color:var(--acc)}
+.sub{color:var(--dim);margin:0 0 18px}
+.hero{width:100%;aspect-ratio:12/7;object-fit:cover;border-radius:18px;display:block;box-shadow:0 14px 40px #000c}
+.big{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:64px;border-radius:16px;border:0;margin-top:12px;padding:12px 18px;font-weight:800;font-size:18px;background:var(--acc);color:#2a1606;text-align:left}
+.big small{display:block;font-weight:600;font-size:13px;opacity:.8}
+.big.alt{background:#2a2129;color:var(--ink)}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.top h2{font-family:Bungee,sans-serif;font-weight:400;font-size:24px;margin:0;line-height:1.1}
+.chs{display:grid;gap:14px}
+.ch{border:0;padding:0;border-radius:18px;overflow:hidden;background:#1a1419;text-align:left;position:relative;box-shadow:0 10px 26px #000a}
+.ch img{width:100%;aspect-ratio:12/5;object-fit:cover;display:block}
+.ch .tx{padding:10px 14px 12px;display:flex;justify-content:space-between;gap:10px;align-items:end}
+.ch b{font-family:Bungee,sans-serif;font-weight:400;font-size:17px;display:block}
+.ch small{color:var(--dim);font-size:13px}
+.ch.lock img{filter:grayscale(1) brightness(.35)}
+.ch.lock::after{content:"🔒︎";position:absolute;top:12px;right:14px;font-size:22px}
+.stars{color:var(--acc);letter-spacing:2px;font-size:15px;white-space:nowrap}
+.stars s{text-decoration:none;color:#ffffff30}
+.tbls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:8px 0 20px}
+.tb{border:0;padding:0;border-radius:12px;overflow:hidden;background:#1a1419;text-align:left;position:relative}
+.tb img{width:100%;aspect-ratio:3/5;object-fit:cover;display:block}
+.tb div{padding:6px 8px 8px;font-size:13px;line-height:1.25}
+.tb b{display:block;font-weight:800}
+.tb.lock img{filter:grayscale(1) brightness(.3)}
+.tb.lock div{color:#ffffff70}
+.tb .boss{position:absolute;top:6px;left:6px;background:#e76f51;color:#fff;font-size:13px;font-weight:800;padding:1px 7px;border-radius:99px}
+.grp{font-family:Bungee,sans-serif;font-size:15px;color:var(--acc);margin:6px 0 0}
+.talk{display:flex;gap:12px;align-items:flex-start;background:#2a2129;border-radius:16px;padding:14px;margin:14px 0}
+.av{width:52px;height:52px;border-radius:50%;flex:none;display:grid;place-items:center;font-family:Bungee,sans-serif;font-size:24px;color:#fff;box-shadow:inset 0 -4px 0 #0004}
+.talk b{display:block}.talk small{color:var(--dim)}
+.talk p{margin:4px 0 0}
+.box{max-width:380px;margin:12vh auto 0;background:linear-gradient(#5c3218,#2e170b);border-radius:20px;padding:24px 20px;text-align:center;box-shadow:0 30px 80px #000}
+.box h2{font-family:Bungee,sans-serif;font-weight:400;font-size:28px;line-height:1.1;margin:0 0 6px}
+.box p{margin:0 0 12px;color:#ead8bb}
+.box .talk{text-align:left;background:#00000040}
+.bstars{font-size:40px;letter-spacing:6px}
+.btn{display:block;width:100%;min-height:48px;border-radius:14px;border:0;margin-top:10px;font-weight:800;font-size:16px;background:var(--acc);color:#2a1606}
+.btn.alt{background:#00000040;color:var(--ink)}
+.note{color:var(--dim);font-size:13px;margin-top:18px}
+</style>
+<div class="ov on" id="home"><div class="wrap">
+  <h1 class="logo">Pool<br><em>Cuyano</em></h1>
+  <p class="sub">Un recorrido por Mendoza: cada lugar tiene su mesa rara y un rival que no se deja ganar.</p>
+  <img class="hero" src="lugar_bar.jpg" alt="Mesa de pool en un bar">
+  <button class="big" id="goStory"><span>Modo historia<small id="progTxt"></small></span><span>›</span></button>
+  <button class="big alt" id="goFree"><span>Mesa libre<small>Elegí cualquier mesa que ya desbloqueaste</small></span><span>›</span></button>
+  <p class="note">Mesas y lugares modelados en Blender.</p>
+</div></div>
+<div class="ov" id="story"><div class="wrap">
+  <div class="top"><button class="hb" data-back="home" aria-label="Volver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Modo historia</h2></div>
+  <div class="chs" id="chList"></div>
+</div></div>
+<div class="ov" id="chap"><div class="wrap">
+  <div class="top"><button class="hb" data-back="story" aria-label="Volver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="chTitle"></h2></div>
+  <img class="hero" id="chImg" alt="">
+  <div class="talk" id="chTalk"></div>
+  <div class="tbls" id="chTables"></div>
+  <button class="btn" id="chPlay">Jugar</button>
+</div></div>
+<div class="ov" id="free"><div class="wrap">
+  <div class="top"><button class="hb" data-back="home" aria-label="Volver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Mesa libre</h2></div>
+  <div id="freeList"></div>
+</div></div>
+<div class="ov" id="end" style="background:#07050acc"><div class="box">
+  <h2 id="eT"></h2><div class="bstars stars" id="eS"></div><p id="eP"></p>
+  <div id="eTalk"></div>
+  <button class="btn" id="eNext"></button>
+  <button class="btn alt" id="eRetry">Reintentar</button>
+  <button class="btn alt" id="eBack">Volver</button>
+</div></div>
+
+<script>
+{
+const G={"chapters":[{"id":"bar","name":"El bar de la esquina","place":"Ciudad de Mendoza","rival":"Don Tito","role":"el cantinero","felt":[0.03,0.3,0.12],"env":"bar","intro":["¿Venís a jugar o a mirar? Acá la mesa es derecha, pero la clientela no.","Ganame las mesas del bar y te recomiendo en la bodega."],"outro":"Tenés buena mano, pibe. Andá a la bodega y decile a Doña Rosa que vas de mi parte."},{"id":"bodega","name":"La bodega","place":"Luján de Cuyo","rival":"Doña Rosa","role":"la enóloga","felt":[0.34,0.03,0.08],"env":"bodega","intro":["Bienvenido a la cava. Las barricas no se mueven, así que acostumbrate a rebotar.","Si me ganás en la copa, te presento a la gente del dique."],"outro":"Salud, campeón. El dique te espera; llevá abrigo que ahí el paño se moja."},{"id":"dique","name":"El dique","place":"Potrerillos","rival":"Facu","role":"el kayakista","felt":[0.05,0.3,0.14],"env":"dique","intro":["Acá jugamos arriba del muelle. Donde el paño está mojado, la bola frena en seco.","Medí bien la fuerza o te quedás a mitad de camino."],"outro":"¡Qué remada! Seguí ruta arriba, pero agarrate: ahí sopla el Zonda."},{"id":"zonda","name":"Viento Zonda","place":"Precordillera","rival":"Don Ramón","role":"el arriero","felt":[0.45,0.2,0.06],"env":"zonda","intro":["Cuando sopla el Zonda, hasta las bolas se van para el este.","Apuntá un poco contra el viento, como hacemos con las mulas."],"outro":"Te la bancaste, che. Si querés más, subí al Aconcagua: allá la mesa está en bajada."},{"id":"aconcagua","name":"Aconcagua","place":"Alta montaña","rival":"Vale","role":"la andinista","felt":[0.2,0.3,0.42],"env":"nieve","intro":["A esta altura la mesa está en bajada: todo rueda hacia abajo.","Y donde hay hielo, la bola no frena nunca. Bienvenido al techo de América."],"outro":"Hiciste cumbre. Ahora bajá, que en la Vendimia te espera el campeón."},{"id":"vendimia","name":"La Vendimia","place":"Teatro Griego","rival":"El Campeón","role":"de la Vendimia","felt":[0.22,0.04,0.34],"env":"vendimia","intro":["Llegaste a la fiesta grande. Nadie me ganó en diez vendimias.","Mesas curvas, racimos y una estrella. Si las limpiás, la corona es tuya."],"outro":"Me ganaste en mi propia fiesta. ¡Sos el nuevo campeón de la Vendimia!"}],"tables":[{"id":"bar1","name":"La de siempre","tip":"Mesa derecha. Ideal para agarrarle la mano.","shots":6,"outline":[[90,110],[510,110],[510,890],[90,890]],"pockets":[[92.7,112.7],[507.3,112.7],[90,500],[510,500],[92.7,887.3],[507.3,887.3]],"cue":[300,760],"balls":[[300,330.0],[286,305.5],[314,305.5]],"bumpers":[],"obstacles":[],"zones":[],"friction":1.0,"wind":null,"ch":"bar"},{"id":"bar2","name":"La Ele","tip":"Ojo con la esquina de adentro.","shots":7,"outline":[[70,90],[530,90],[530,520],[330,520],[330,910],[70,910]],"pockets":[[72.7,92.7],[527.3,92.7],[527.3,517.3],[327.3,907.3],[72.7,907.3],[70,500]],"cue":[200,790],"balls":[[300,300.0],[286,275.5],[314,275.5],[272,251.0],[300,251.0],[328,251.0]],"bumpers":[],"obstacles":[],"zones":[],"friction":1.0,"wind":null,"ch":"bar"},{"id":"bar_z","name":"La Zeta","tip":"Una diagonal que corta la mesa en dos.","outline":[[70,90],[530,90],[530,300],[330,700],[530,700],[530,910],[70,910],[70,700],[270,300],[70,300]],"pockets":[[72.7,92.7],[527.3,92.7],[72.7,297.3],[527.3,702.7],[72.7,907.3],[527.3,907.3]],"cue":[430,820],"shots":8,"balls":[[179,536],[240,585],[358,144],[209,115],[252,747]],"bumpers":[],"obstacles":[],"zones":[],"friction":1.0,"wind":null,"ch":"bar"},{"id":"bar_u","name":"La herradura","tip":"Dos brazos largos y un fondo ancho.","outline":[[70,90],[230,90],[230,600],[370,600],[370,90],[530,90],[530,910],[70,910]],"pockets":[[72.7,92.7],[227.3,92.7],[372.7,92.7],[527.3,92.7],[72.7,907.3],[300,910],[527.3,907.3]],"cue":[300,790],"shots":8,"balls":[[179,175],[101,419],[492,746],[422,272],[169,851]],"bumpers":[],"obstacles":[],"zones":[],"friction":1.0,"wind":null,"ch":"bar"},{"id":"bar3","name":"La Te","tip":"El desafío de Don Tito.","shots":9,"boss":true,"outline":[[70,90],[530,90],[530,380],[390,380],[390,910],[210,910],[210,380],[70,380]],"pockets":[[72.7,92.7],[300,90],[527.3,92.7],[72.7,377.3],[527.3,377.3],[212.7,907.3],[387.3,907.3]],"bumpers":[[300,235,34,"hongo"]],"cue":[300,800],"balls":[[140,235],[460,235],[300,140],[300,520],[250,640],[350,640]],"obstacles":[],"zones":[],"friction":1.0,"wind":null,"ch":"bar"},{"id":"bod_tonel","name":"El tonel","tip":"Mesa ovalada con tres barricas.","outline":[[530.0,500.0],[528.9,540.2],[525.6,580.0],[520.1,619.0],[512.5,656.9],[502.8,693.3],[491.2,727.8],[477.8,760.1],[462.6,789.9],[445.9,816.9],[427.8,840.9],[408.4,861.6],[388.0,878.8],[366.8,892.3],[344.9,902.1],[322.5,908.0],[300.0,910.0],[277.5,908.0],[255.1,902.1],[233.2,892.3],[212.0,878.8],[191.6,861.6],[172.2,840.9],[154.1,816.9],[137.4,789.9],[122.2,760.1],[108.8,727.8],[97.2,693.3],[87.5,656.9],[79.9,619.0],[74.4,580.0],[71.1,540.2],[70.0,500.0],[71.1,459.8],[74.4,420.0],[79.9,381.0],[87.5,343.1],[97.2,306.7],[108.8,272.2],[122.2,239.9],[137.4,210.1],[154.1,183.1],[172.2,159.1],[191.6,138.4],[212.0,121.2],[233.2,107.7],[255.1,97.9],[277.5,92.0],[300.0,90.0],[322.5,92.0],[344.9,97.9],[366.8,107.7],[388.0,121.2],[408.4,138.4],[427.8,159.1],[445.9,183.1],[462.6,210.1],[477.8,239.9],[491.2,272.2],[502.8,306.7],[512.5,343.1],[520.1,381.0],[525.6,420.0],[528.9,459.8]],"pockets":[[300.0,90.0],[300.0,910.0],[104.5,284.9],[495.5,284.9],[104.5,715.1],[495.5,715.1]],"bumpers":[[300,330,40,"barrica"],[300,670,40,"barrica"]],"cue":[300,820],"shots":7,"balls":[[357,698],[320,561],[422,221],[354,194],[236,226]],"obstacles":[],"zones":[],"friction":1.0,"wind":null,"ch":"bodega"},{"id":"bod2","name":"La botella","tip":"El cuello es angosto: entrá derecho.","shots":7,"outline":[[230,90],[370,90],[370,280],[490,410],[490,910],[110,910],[110,410],[230,280]],"pockets":[[232.7,92.7],[367.3,92.7],[112.7,907.3],[487.3,907.3],[110,650],[490,650]],"bumpers":[[300,560,42,"barrica"]],"cue":[300,830],"balls":[[300,200],[300,400],[200,700],[400,700],[300,690]],"obstacles":[],"zones":[],"friction":1.0,"wind":null,"ch":"bodega"},{"id":"bod_dama","name":"La damajuana","tip":"Panza redonda y pico finito.","outline":[[360.0,100.0],[240.0,100.0],[240.0,433.2],[220.7,439.4],[207.1,445.1],[193.9,451.6],[175.0,462.9],[151.6,480.8],[140.9,490.9],[126.1,507.3],[112.9,525.0],[105.1,537.5],[92.1,563.9],[86.9,577.7],[80.9,598.9],[76.1,627.9],[75.0,650.0],[76.1,672.1],[79.3,693.9],[84.7,715.3],[92.1,736.1],[101.6,756.1],[112.9,775.0],[126.1,792.7],[140.9,809.1],[157.3,823.9],[175.0,837.1],[193.9,848.4],[213.9,857.9],[234.7,865.3],[256.1,870.7],[277.9,873.9],[300.0,875.0],[322.1,873.9],[343.9,870.7],[365.3,865.3],[386.1,857.9],[406.1,848.4],[425.0,837.1],[442.7,823.9],[459.1,809.1],[473.9,792.7],[487.1,775.0],[498.4,756.1],[507.9,736.1],[515.3,715.3],[520.7,693.9],[523.9,672.1],[525.0,650.0],[524.5,635.3],[523.1,620.6],[519.1,598.9],[513.1,577.7],[507.9,563.9],[498.4,543.9],[487.1,525.0],[473.9,507.3],[459.1,490.9],[442.7,476.1],[431.1,467.1],[418.8,458.9],[399.5,448.2],[379.3,439.4],[360.0,433.2]],"pockets":[[242.7,102.7],[357.3,102.7],[75.0,650.0],[525.0,650.0],[300.0,875.0],[140.9,809.1],[459.1,809.1]],"bumpers":[[300,640,40,"barrica"]],"cue":[300,800],"shots":7,"balls":[[432,737],[293,303],[243,697],[162,529],[437,631]],"obstacles":[],"zones":[],"friction":1.0,"wind":null,"ch":"bodega"},{"id":"bod_saca","name":"El sacacorchos","tip":"Un pasillo en zigzag de punta a punta.","outline":[[65.0,476.6],[65.0,543.4],[246.1,691.5],[142.0,780.0],[261.0,920.0],[301.5,920.0],[535.0,721.6],[535.0,656.6],[355.8,510.0],[535.0,363.4],[535.0,296.6],[276.4,85.0],[243.2,85.0],[123.5,231.3],[244.2,330.0]],"pockets":[[129.1,230.7],[148.0,780.0],[65.0,543.4],[535.0,656.6],[535.0,363.4],[243.2,85.0],[261.0,920.0]],"cue":[220,820],"shots":7,"balls":[[217,211],[317,390],[468,327],[150,571],[385,442]],"bumpers":[],"obstacles":[],"zones":[],"friction":1.0,"wind":null,"ch":"bodega"},{"id":"bod3","name":"La copa","tip":"El desafío de Doña Rosa: pasá por el tallo.","shots":9,"boss":true,"outline":[[80,100],[520,100],[518.4,154.8],[513.5,208.7],[505.5,260.7],[494.5,310.0],[480.7,355.7],[464.4,397.0],[445.7,433.2],[425.0,463.7],[402.7,488.0],[379.2,505.7],[354.8,516.4],[330.0,520.0],[330,760],[490,760],[490,910],[110,910],[110,760],[270,760],[270.0,520.0],[245.2,516.4],[220.8,505.7],[197.3,488.0],[175.0,463.7],[154.3,433.2],[135.60000000000002,397.0],[119.30000000000001,355.7],[105.5,310.0],[94.5,260.7],[86.5,208.7],[81.60000000000002,154.8]],"pockets":[[84.0,103.5],[300,100],[516.0,103.5],[112.7,762.7],[487.3,762.7],[112.7,907.3],[487.3,907.3]],"cue":[300,420],"balls":[[200,220],[400,220],[300,300],[200,840],[400,840]],"bumpers":[],"obstacles":[],"zones":[],"friction":1.0,"wind":null,"ch":"bodega"},{"id":"diq_kayak","name":"El kayak","tip":"Forma de kayak, con agua en el medio.","outline":[[300.0,90.0],[274.1,108.4],[250.6,127.5],[228.4,147.9],[207.5,169.6],[187.9,192.6],[169.7,216.7],[153.1,241.9],[138.1,268.1],[124.7,295.1],[113.0,322.9],[103.0,351.4],[94.7,380.5],[88.3,409.9],[83.7,439.8],[80.9,469.8],[80.0,500.0],[80.9,530.2],[83.7,560.2],[88.3,590.1],[94.7,619.5],[103.0,648.6],[113.0,677.1],[124.7,704.9],[138.1,731.9],[153.1,758.1],[169.7,783.3],[187.9,807.4],[207.5,830.4],[228.4,852.1],[250.6,872.5],[274.1,891.6],[300.0,910.0],[325.9,891.6],[349.4,872.5],[371.6,852.1],[392.5,830.4],[412.1,807.4],[430.3,783.3],[446.9,758.1],[461.9,731.9],[475.3,704.9],[487.0,677.1],[497.0,648.6],[505.3,619.5],[511.7,590.1],[516.3,560.2],[519.1,530.2],[520.0,500.0],[519.1,469.8],[516.3,439.8],[511.7,409.9],[505.3,380.5],[497.0,351.4],[487.0,322.9],[475.3,295.1],[461.9,268.1],[446.9,241.9],[430.3,216.7],[408.3,187.9],[388.5,165.1],[362.9,139.5],[340.1,119.7],[306.3,94.3]],"pockets":[[299.1,90.7],[299.1,907.0],[80.0,500.0],[520.0,500.0],[124.8,294.9],[475.2,705.1]],"zones":[{"kind":"agua","poly":[[83.7,440.0],[80.9,469.8],[80.0,500.0],[80.9,530.2],[83.7,560.0],[516.3,560.0],[519.1,530.2],[520.0,500.0],[519.1,469.8],[516.3,440.0]]}],"cue":[300,800],"shots":5,"balls":[[136,668],[362,466],[279,496],[247,183],[246,632]],"bumpers":[],"obstacles":[],"friction":1.0,"wind":null,"ch":"dique"},{"id":"diq2","name":"Las islas","tip":"Dos lagunas con piedras en el medio.","shots":7,"outline":[[190,90],[410,90],[530,250],[530,750],[410,910],[190,910],[70,750],[70,250]],"pockets":[[190,90],[410,90],[530,250],[530,750],[410,910],[190,910],[70,750],[70,250]],"zones":[{"kind":"agua","poly":[[405.0,320.0],[402.4,343.4],[394.6,365.6],[382.1,385.5],[365.5,402.1],[345.6,414.6],[323.4,422.4],[300.0,425.0],[276.6,422.4],[254.4,414.6],[234.5,402.1],[217.9,385.5],[205.4,365.6],[197.6,343.4],[195.0,320.0],[197.6,296.6],[205.4,274.4],[217.9,254.5],[234.5,237.9],[254.4,225.4],[276.6,217.6],[300.0,215.0],[323.4,217.6],[345.6,225.4],[365.5,237.9],[382.1,254.5],[394.6,274.4],[402.4,296.6]]},{"kind":"agua","poly":[[405.0,680.0],[402.4,703.4],[394.6,725.6],[382.1,745.5],[365.5,762.1],[345.6,774.6],[323.4,782.4],[300.0,785.0],[276.6,782.4],[254.4,774.6],[234.5,762.1],[217.9,745.5],[205.4,725.6],[197.6,703.4],[195.0,680.0],[197.6,656.6],[205.4,634.4],[217.9,614.5],[234.5,597.9],[254.4,585.4],[276.6,577.6],[300.0,575.0],[323.4,577.6],[345.6,585.4],[365.5,597.9],[382.1,614.5],[394.6,634.4],[402.4,656.6]]}],"bumpers":[[300,320,34,"roca"],[300,680,34,"roca"]],"cue":[300,860],"balls":[[150,500],[450,500],[300,500],[160,230],[440,230],[300,150]],"obstacles":[],"friction":1.0,"wind":null,"ch":"dique"},{"id":"diq_ola","name":"La ola","tip":"Bandas onduladas y charcos en los huecos.","outline":[[492.0,90.0],[480.3,110.5],[469.7,131.0],[461.3,151.5],[455.9,172.0],[454.0,192.5],[455.9,213.0],[461.3,233.5],[469.7,254.0],[480.3,274.5],[492.0,295.0],[503.7,315.5],[514.3,336.0],[522.7,356.5],[528.1,377.0],[530.0,397.5],[528.1,418.0],[522.7,438.5],[514.3,459.0],[503.7,479.5],[492.0,500.0],[480.3,520.5],[469.7,541.0],[461.3,561.5],[455.9,582.0],[454.0,602.5],[455.9,623.0],[461.3,643.5],[469.7,664.0],[480.3,684.5],[492.0,705.0],[503.7,725.5],[514.3,746.0],[522.7,766.5],[528.1,787.0],[530.0,807.5],[528.1,828.0],[522.7,848.5],[514.3,869.0],[503.7,889.5],[492.0,910.0],[108.0,910.0],[96.3,889.5],[85.7,869.0],[77.3,848.5],[71.9,828.0],[70.0,807.5],[71.9,787.0],[77.3,766.5],[85.7,746.0],[96.3,725.5],[108.0,705.0],[119.7,684.5],[130.3,664.0],[138.7,643.5],[144.1,623.0],[146.0,602.5],[144.1,582.0],[138.7,561.5],[130.3,541.0],[119.7,520.5],[108.0,500.0],[96.3,479.5],[85.7,459.0],[77.3,438.5],[71.9,418.0],[70.0,397.5],[71.9,377.0],[77.3,356.5],[85.7,336.0],[96.3,315.5],[108.0,295.0],[119.7,274.5],[130.3,254.0],[138.7,233.5],[144.1,213.0],[146.0,192.5],[144.1,172.0],[138.7,151.5],[130.3,131.0],[119.7,110.5],[108.0,90.0]],"pockets":[[480.1,96.4],[119.9,96.4],[502.2,892.1],[97.8,892.1],[108.5,294.1],[491.5,704.1]],"zones":[{"kind":"agua","poly":[[478.5,279.4],[473.9,264.4],[466.5,250.6],[456.6,238.4],[444.4,228.5],[430.6,221.1],[415.6,216.5],[400.0,215.0],[384.4,216.5],[369.4,221.1],[355.6,228.5],[343.4,238.4],[333.5,250.6],[326.1,264.4],[321.5,279.4],[320.0,295.0],[321.5,310.6],[326.1,325.6],[333.5,339.4],[343.4,351.6],[355.6,361.5],[369.4,368.9],[384.4,373.5],[400.0,375.0],[415.6,373.5],[430.6,368.9],[444.4,361.5],[456.6,351.6],[466.5,339.4],[473.9,325.6],[478.5,310.6],[480.0,295.0]]},{"kind":"agua","poly":[[278.5,689.4],[273.9,674.4],[266.5,660.6],[256.6,648.4],[244.4,638.5],[230.6,631.1],[215.6,626.5],[200.0,625.0],[184.4,626.5],[169.4,631.1],[155.6,638.5],[143.4,648.4],[133.5,660.6],[126.1,674.4],[121.5,689.4],[120.0,705.0],[121.5,720.6],[126.1,735.6],[133.5,749.4],[143.4,761.6],[155.6,771.5],[169.4,778.9],[184.4,783.5],[200.0,785.0],[215.6,783.5],[230.6,778.9],[244.4,771.5],[256.6,761.6],[266.5,749.4],[273.9,735.6],[278.5,720.6],[280.0,705.0]]}],"cue":[300,840],"shots":6,"balls":[[283,396],[134,801],[325,596],[394,461],[404,219],[179,181]],"bumpers":[],"obstacles":[],"friction":1.0,"wind":null,"ch":"dique"},{"id":"diq_reloj","name":"El reloj de arena","tip":"El cuello está mojado: pasá con fuerza.","outline":[[70,90],[530,90],[350,500],[530,910],[70,910],[250,500]],"pockets":[[78.5,95.4],[300,90],[521.5,95.4],[78.5,904.6],[300,910],[521.5,904.6]],"zones":[{"kind":"agua","poly":[[210.5,410.0],[250.0,500.0],[210.5,590.0],[389.5,590.0],[350.0,500.0],[389.5,410.0]]}],"cue":[300,830],"shots":7,"balls":[[333,442],[336,259],[444,765],[310,359],[185,871]],"bumpers":[],"obstacles":[],"friction":1.0,"wind":null,"ch":"dique"},{"id":"diq3","name":"La represa","tip":"El desafío de Facu: un canal seco entre el agua.","shots":9,"boss":true,"outline":[[70,90],[530,90],[440,910],[160,910]],"pockets":[[74.0,93.5],[300,90],[526.0,93.5],[162.7,907.3],[300,910],[437.3,907.3]],"zones":[{"kind":"agua","poly":[[118,520],[262,520],[262,910],[160,910]]},{"kind":"agua","poly":[[338,520],[482,520],[440,910],[338,910]]}],"bumpers":[[160,300,32,"roca"],[440,300,32,"roca"]],"cue":[300,400],"balls":[[300,180],[200,200],[400,200],[300,700],[200,620],[400,620]],"obstacles":[],"friction":1.0,"wind":null,"ch":"dique"},{"id":"zon_rafaga","name":"Ráfaga","tip":"Mesa torcida y viento hacia la derecha.","outline":[[170,90],[530,90],[430,910],[70,910]],"pockets":[[172.7,92.7],[526.0,93.5],[427.3,907.3],[74.0,906.5],[120,500],[480,500]],"wind":{"ang":0,"base":55,"gust":0.4,"swing":0},"cue":[260,800],"shots":7,"balls":[[278,549],[360,740],[112,754],[389,124]],"bumpers":[],"obstacles":[],"zones":[],"friction":1.0,"ch":"zonda"},{"id":"zon2","name":"El rombo","tip":"Jarillas en el camino y viento racheado.","shots":5,"outline":[[300,90],[530,500],[300,910],[70,500]],"pockets":[[300.0,104.0],[530,500],[300.0,896.0],[70,500],[415,295],[415,705],[185,705],[185,295]],"bumpers":[[200,500,32,"jarilla"],[400,500,32,"jarilla"]],"wind":{"ang":0,"base":60,"gust":0.6,"swing":0},"cue":[300,800],"balls":[[300,500],[300,300],[300,640],[230,400],[370,400]],"obstacles":[],"zones":[],"friction":1.0,"ch":"zonda"},{"id":"zon_quebrada","name":"La quebrada","tip":"Paredes de roca y viento que va y viene.","outline":[[70,90],[530,90],[420,260],[500,430],[390,610],[480,770],[400,910],[200,910],[120,760],[210,600],[100,420],[180,250]],"pockets":[[83.7,96.8],[518.1,96.4],[400,910],[200,910],[100,420],[500,430],[120,760],[480,770]],"bumpers":[[300,330,30,"jarilla"]],"wind":{"ang":0,"base":60,"gust":0.5,"swing":30},"cue":[300,830],"shots":6,"balls":[[288,629],[377,207],[196,754],[225,422],[304,165]],"obstacles":[],"zones":[],"friction":1.0,"ch":"zonda"},{"id":"zon_duna","name":"La duna","tip":"Media luna de arena con el viento en contra.","outline":[[113.3,866.0],[139.0,883.4],[165.8,897.1],[193.4,907.0],[221.6,913.0],[250.0,915.0],[278.4,913.0],[306.6,907.0],[334.2,897.1],[361.0,883.4],[386.7,866.0],[411.1,845.1],[434.0,820.8],[455.1,793.4],[474.2,763.3],[491.1,730.6],[505.8,695.6],[517.9,658.8],[527.5,620.5],[535.0,575.4],[535.0,424.6],[527.5,379.5],[517.9,341.2],[505.8,304.4],[491.1,269.4],[474.2,236.7],[455.1,206.6],[434.0,179.2],[411.1,154.9],[386.7,134.0],[361.0,116.6],[334.2,102.9],[306.6,93.0],[278.4,87.0],[250.0,85.0],[221.6,87.0],[193.4,93.0],[165.8,102.9],[139.0,116.6],[113.3,134.0],[88.9,154.9],[70.4,174.6],[77.1,176.3],[95.2,184.2],[112.7,195.1],[129.6,209.0],[145.6,225.6],[160.5,244.9],[174.4,266.7],[186.9,290.7],[198.0,316.7],[207.6,344.4],[215.5,373.7],[221.8,404.2],[226.3,435.6],[229.1,467.7],[230.0,500.0],[229.1,532.3],[226.3,564.4],[221.8,595.8],[215.5,626.3],[207.6,655.6],[198.0,683.3],[186.9,709.3],[174.4,733.3],[160.5,755.1],[145.6,774.4],[129.6,791.0],[112.7,804.9],[95.2,815.8],[77.1,823.7],[70.4,825.4],[88.9,845.1]],"pockets":[[250.0,85.0],[250.0,915.0],[502.2,295.9],[502.2,704.1],[230.0,500.0]],"bumpers":[[300,500,30,"jarilla"]],"wind":{"ang":180,"base":50,"gust":0.5,"swing":0},"cue":[400,760],"shots":7,"balls":[[411,193],[317,263],[460,590],[190,790],[297,712]],"obstacles":[],"zones":[],"friction":1.0,"ch":"zonda"},{"id":"zon3","name":"Tormenta de tierra","tip":"El desafío de Don Ramón: el viento cambia de dirección.","shots":7,"boss":true,"outline":[[200,90],[400,90],[400,400],[530,400],[530,600],[400,600],[400,910],[200,910],[200,600],[70,600],[70,400],[200,400]],"pockets":[[202.7,92.7],[397.3,92.7],[527.3,402.7],[527.3,597.3],[397.3,907.3],[202.7,907.3],[72.7,597.3],[72.7,402.7]],"obstacles":[[[300,455],[345,500],[300,545],[255,500]]],"wind":{"ang":0,"base":65,"gust":0.5,"swing":55},"cue":[300,820],"balls":[[300,660],[120,500],[480,500],[300,300],[300,180]],"bumpers":[],"zones":[],"friction":1.0,"ch":"zonda"},{"id":"aco_carpa","name":"La carpa","tip":"La pendiente tira todo hacia abajo.","outline":[[300,90],[530,330],[530,910],[70,910],[70,330]],"pockets":[[300.0,96.0],[530,330],[70,330],[527.3,907.3],[72.7,907.3],[530,620],[70,620]],"wind":{"ang":90,"base":45,"gust":0,"swing":0,"slope":true},"cue":[300,790],"shots":6,"balls":[[195,300],[408,630],[209,651],[485,384],[190,750]],"bumpers":[],"obstacles":[],"zones":[],"friction":1.0,"ch":"aconcagua"},{"id":"aco2","name":"Glaciar","tip":"Paño de hielo: casi no frena.","shots":5,"outline":[[300,90],[530,280],[530,720],[300,910],[70,720],[70,280]],"pockets":[[300.0,94.0],[530,280],[530,720],[300.0,906.0],[70,720],[70,280]],"zones":[{"kind":"hielo","poly":[[300,90],[530,280],[530,720],[300,910],[70,720],[70,280]]}],"bumpers":[[300,500,42,"roca"]],"cue":[300,800],"balls":[[300,640],[190,420],[410,420],[300,300],[300,200]],"obstacles":[],"friction":1.0,"wind":null,"ch":"aconcagua"},{"id":"aco_grieta","name":"La grieta","tip":"Una grieta de hielo cruza la mesa.","outline":[[110,90],[530,180],[470,910],[70,780]],"pockets":[[114.2,95.4],[526.8,182.4],[465.2,903.1],[72.4,778.5],[90,435],[500,545]],"obstacles":[[[179.6,592.8],[422.6,409.9],[425.8,402.3],[425.9,398.1],[422.8,390.4],[419.9,387.4],[412.3,384.2],[408.1,384.1],[400.4,387.2],[160.4,567.2],[157.4,570.1],[154.2,577.7],[154.1,581.9],[157.2,589.6],[163.7,594.7],[167.7,595.8],[176.0,594.8]]],"zones":[{"kind":"hielo","poly":[[406.9,314.8],[86.9,564.8],[173.1,675.2],[493.1,425.2]]}],"wind":{"ang":90,"base":35,"gust":0,"swing":0,"slope":true},"cue":[300,800],"shots":6,"balls":[[368,665],[223,395],[445,240],[456,725],[225,623]],"bumpers":[],"friction":1.0,"ch":"aconcagua"},{"id":"aco_refugio","name":"El refugio","tip":"Techo en punta y dos patas en bajada.","outline":[[300,90],[530,520],[530,910],[400,910],[400,680],[300,500],[200,680],[200,910],[70,910],[70,520]],"pockets":[[300.0,104.0],[530,520],[70,520],[527.3,907.3],[402.7,907.3],[197.3,907.3],[72.7,907.3]],"bumpers":[[300,330,30,"roca"]],"wind":{"ang":90,"base":40,"gust":0,"swing":0,"slope":true},"cue":[300,420],"shots":6,"balls":[[189,611],[412,344],[442,637],[434,519],[100,663]],"obstacles":[],"zones":[],"friction":1.0,"ch":"aconcagua"},{"id":"aco3","name":"La cumbre","tip":"El desafío de Vale: tirá cuesta arriba.","shots":6,"boss":true,"outline":[[300,90],[380,240],[440,200],[530,520],[530,910],[70,910],[70,600],[160,320],[220,380]],"pockets":[[302.4,114.1],[437.1,208.8],[530,520],[527.3,907.3],[72.7,907.3],[70,600],[162.6,332.4]],"bumpers":[[220,680,30,"roca"],[400,620,30,"roca"]],"wind":{"ang":90,"base":40,"gust":0,"swing":0,"slope":true},"cue":[300,830],"balls":[[300,230],[400,400],[200,470],[300,520],[150,800],[450,800]],"obstacles":[],"zones":[],"friction":1.0,"ch":"aconcagua"},{"id":"ven1","name":"El ocho","tip":"Bandas curvas y dos hongos que rebotan.","shots":6,"outline":[[420.5,500.0],[443.9,482.9],[465.0,463.0],[483.2,440.6],[498.5,415.9],[510.5,389.6],[518.9,361.9],[523.8,333.3],[524.9,304.4],[522.3,275.5],[516.1,247.3],[506.2,220.0],[493.0,194.3],[476.5,170.4],[457.1,148.9],[435.1,130.1],[410.9,114.2],[384.8,101.6],[357.3,92.4],[328.9,86.9],[300.0,85.0],[271.1,86.9],[242.7,92.4],[215.2,101.6],[189.1,114.2],[164.9,130.1],[142.9,148.9],[123.5,170.4],[107.0,194.3],[93.8,220.0],[83.9,247.3],[77.7,275.5],[75.1,304.4],[76.2,333.3],[81.1,361.9],[89.5,389.6],[101.5,415.9],[116.8,440.6],[135.0,463.0],[156.1,482.9],[179.5,500.0],[156.1,517.1],[135.0,537.0],[116.8,559.4],[101.5,584.1],[89.5,610.4],[81.1,638.1],[76.2,666.7],[75.1,695.6],[77.7,724.5],[83.9,752.7],[93.8,780.0],[107.0,805.7],[123.5,829.6],[142.9,851.1],[164.9,869.9],[189.1,885.8],[215.2,898.4],[242.7,907.6],[271.1,913.1],[300.0,915.0],[328.9,913.1],[357.3,907.6],[384.8,898.4],[410.9,885.8],[435.1,869.9],[457.1,851.1],[476.5,829.6],[493.0,805.7],[506.2,780.0],[516.1,752.7],[522.3,724.5],[524.9,695.6],[523.8,666.7],[518.9,638.1],[510.5,610.4],[498.5,584.1],[483.2,559.4],[465.0,537.0],[443.9,517.1]],"pockets":[[300,85],[300,915],[140.9,150.9],[459.1,150.9],[140.9,849.1],[459.1,849.1]],"bumpers":[[300,310,38,"hongo"],[300,690,38,"hongo"]],"cue":[250,810],"balls":[[190,690],[410,690],[300,440],[190,300],[410,300],[300,175]],"obstacles":[],"zones":[],"friction":1.0,"wind":null,"ch":"vendimia"},{"id":"ven2","name":"El racimo","tip":"Uvas gigantes por todos lados.","shots":6,"outline":[[90.0,150.0],[107.5,139.3],[125.0,130.2],[142.5,124.1],[160.0,122.0],[177.5,124.1],[195.0,130.2],[212.5,139.3],[230.0,150.0],[247.5,139.3],[265.0,130.2],[282.5,124.1],[300.0,122.0],[317.5,124.1],[335.0,130.2],[352.5,139.3],[370.0,150.0],[387.5,139.3],[405.0,130.2],[422.5,124.1],[440.0,122.0],[457.5,124.1],[475.0,130.2],[492.5,139.3],[510.0,150.0],[514.5,176.5],[517.3,202.6],[517.0,227.8],[512.6,251.8],[503.9,274.7],[491.1,296.3],[475.1,317.2],[457.5,337.5],[462.0,364.0],[464.8,390.1],[464.5,415.3],[460.1,439.3],[451.4,462.2],[438.6,483.8],[422.6,504.7],[405.0,525.0],[409.5,551.5],[412.3,577.6],[412.0,602.8],[407.6,626.8],[398.9,649.7],[386.1,671.3],[370.1,692.2],[352.5,712.5],[357.0,739.0],[359.8,765.1],[359.5,790.3],[355.1,814.3],[346.4,837.2],[333.6,858.8],[317.6,879.7],[300.0,900.0],[282.4,879.7],[266.4,858.8],[253.6,837.2],[244.9,814.3],[240.5,790.3],[240.2,765.1],[243.0,739.0],[247.5,712.5],[229.9,692.2],[213.9,671.3],[201.1,649.7],[192.4,626.8],[188.0,602.8],[187.7,577.6],[190.5,551.5],[195.0,525.0],[177.4,504.7],[161.4,483.8],[148.6,462.2],[139.9,439.3],[135.5,415.3],[135.2,390.1],[138.0,364.0],[142.5,337.5],[124.9,317.2],[108.9,296.3],[96.1,274.7],[87.4,251.8],[83.0,227.8],[82.7,202.6],[85.5,176.5]],"pockets":[[90,150],[510,150],[300.0,894.0],[230,150],[370,150]],"bumpers":[[220,330,24,"uva"],[380,330,24,"uva"],[300,470,24,"uva"],[300,230,24,"uva"]],"cue":[300,760],"balls":[[300,380],[180,230],[420,230],[240,560],[360,560],[300,640]],"obstacles":[],"zones":[],"friction":1.0,"wind":null,"ch":"vendimia"},{"id":"ven_guitarra","name":"La guitarra","tip":"Del mango hasta la caja, con la boca en el medio.","outline":[[262.0,95.0],[262.0,274.9],[247.2,279.6],[229.3,287.7],[212.6,298.1],[201.1,307.2],[187.2,321.1],[175.3,336.7],[165.5,353.7],[159.6,367.2],[153.9,385.9],[150.7,405.3],[150.3,429.8],[152.9,449.3],[158.0,468.2],[167.7,490.7],[178.1,507.4],[193.0,525.1],[169.9,541.5],[150.4,559.9],[133.4,580.6],[119.2,603.4],[108.1,627.8],[103.8,640.5],[98.9,660.0],[95.4,686.6],[95.4,713.4],[97.7,733.4],[102.0,753.1],[108.1,772.2],[116.1,790.7],[125.9,808.3],[137.4,824.8],[150.4,840.1],[164.8,854.1],[180.6,866.6],[197.5,877.5],[215.4,886.7],[234.1,894.1],[253.4,899.6],[273.2,903.2],[293.3,904.9],[313.4,904.6],[333.4,902.3],[353.1,898.0],[372.2,891.9],[390.7,883.9],[408.3,874.1],[424.8,862.6],[440.1,849.6],[454.1,835.2],[466.6,819.4],[477.5,802.5],[486.7,784.6],[494.1,765.9],[499.6,746.6],[503.2,726.8],[504.9,706.7],[504.6,686.6],[502.3,666.6],[496.2,640.5],[486.7,615.4],[474.1,591.7],[458.5,569.9],[445.0,555.0],[424.8,537.4],[407.0,525.1],[419.0,511.3],[429.9,495.0],[438.6,477.4],[443.5,463.5],[447.1,449.3],[449.7,429.8],[449.9,415.1],[448.0,395.6],[443.5,376.5],[434.5,353.7],[424.7,336.7],[409.5,317.5],[391.3,301.0],[375.0,290.1],[357.4,281.4],[338.0,274.9],[338.0,95.0]],"pockets":[[264.7,97.7],[335.3,97.7],[95.4,700.0],[504.8,700.0],[300.0,904.8],[150.5,420.0],[449.8,420.0]],"bumpers":[[300,560,36,"hongo"]],"cue":[300,820],"shots":6,"balls":[[409,665],[301,352],[384,548],[153,753],[249,722],[174,584]],"obstacles":[],"zones":[],"friction":1.0,"wind":null,"ch":"vendimia"},{"id":"ven_corona","name":"La corona","tip":"Tres puntas para coronarte.","outline":[[90,910],[90,330],[150,170],[225,370],[300,110],[375,370],[450,170],[510,330],[510,910]],"pockets":[[150.0,194.0],[300.0,146.0],[450.0,194.0],[90,330],[510,330],[92.7,907.3],[507.3,907.3]],"bumpers":[[200,620,22,"uva"],[400,620,22,"uva"]],"cue":[300,830],"shots":6,"balls":[[296,505],[373,740],[454,865],[399,570],[457,779],[181,349]],"obstacles":[],"zones":[],"friction":1.0,"wind":null,"ch":"vendimia"},{"id":"ven3","name":"La estrella","tip":"El desafío final: cinco puntas, cinco troneras.","shots":7,"boss":true,"outline":[[300.0,132.5],[369.4,372.0],[537.8,400.3],[412.2,576.5],[446.9,833.5],[300.0,702.9],[153.1,833.5],[187.8,576.5],[62.2,400.3],[230.6,372.0]],"pockets":[[300.0,213.1],[488.3,425.2],[416.4,768.3],[183.6,768.3],[111.7,425.2]],"bumpers":[[300,520,40,"hongo"]],"cue":[300,615],"balls":[[300,360],[200,470],[400,470],[215,640],[385,640],[300,250],[365,715]],"obstacles":[],"zones":[],"friction":1.0,"wind":null,"ch":"vendimia"}]};
+const CH=G.chapters,TB=G.tables;
+const CHC={bar:'#2f8a4e',bodega:'#9b2335',dique:'#2a6f97',zonda:'#c06a2b',aconcagua:'#6b8fb3',vendimia:'#7b3fa0'};
+const W=600,H=1000,R=14,PR=25,ZF={agua:3.2,hielo:0.4};
+const $=id=>document.getElementById(id);
+const cv=$('cv'),cx=cv.getContext('2d');
+const spr=new Image();spr.src='bolas.png';
+const imgs={};const img=id=>{if(!imgs[id]){const i=new Image();i.src='mesa_'+id+'.jpg';imgs[id]=i}return imgs[id]};
+let S={prog:0,best:{}};try{const v=JSON.parse(localStorage.getItem('poolCuyano')||'null');if(v)S=v}catch(e){}
+const save=()=>{try{localStorage.setItem('poolCuyano',JSON.stringify(S))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const starHTML=n=>'★'.repeat(n)+'<s>'+'★'.repeat(3-n)+'</s>';
+
+/* ---------- audio ---------- */
+let ac=null;
+const sfx=(f,v,d=.06,type='triangle')=>{if(!ac)return;try{const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(Math.min(.5,v),ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}};
+const unlock=()=>{if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}};
+
+/* ---------- screens ---------- */
+const OV=['home','story','chap','free','end'];
+function show(id){OV.forEach(o=>$(o).classList.toggle('on',o===id));if(id==='home')$('progTxt').textContent=Math.min(S.prog,TB.length)+' de '+TB.length+' mesas ganadas';if(id==='story')renderStory();if(id==='free')renderFree()}
+document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>show(b.dataset.back));
+$('goStory').onclick=()=>{unlock();show('story')};$('goFree').onclick=()=>{unlock();show('free')};
+const idx=id=>TB.findIndex(t=>t.id===id);
+const unlocked=i=>i<=S.prog;
+function chTables(c){return TB.map((t,i)=>[t,i]).filter(([t])=>t.ch===c.id)}
+function renderStory(){
+  $('chList').innerHTML=CH.map((c,k)=>{const ts=chTables(c),open=unlocked(ts[0][1]);const st=ts.reduce((a,[t])=>a+(S.best[t.id]||0),0);
+    return '<button class="ch'+(open?'':' lock')+'" data-c="'+k+'"><img src="lugar_'+c.id+'.jpg" alt=""><div class="tx"><span><b>'+(k+1)+'. '+esc(c.name)+'</b><small>'+esc(c.place)+' · '+esc(c.rival)+', '+esc(c.role)+'</small></span><span class="stars">'+st+'/'+(ts.length*3)+' ★</span></div></button>'}).join('');
+}
+$('chList').onclick=e=>{const b=e.target.closest('.ch');if(!b)return;const c=CH[+b.dataset.c];if(!unlocked(chTables(c)[0][1])){toastMenu(b);return}openChap(+b.dataset.c)};
+function toastMenu(b){b.animate([{transform:'translateX(0)'},{transform:'translateX(-8px)'},{transform:'translateX(8px)'},{transform:'translateX(0)'}],{duration:260})}
+let curCh=0,mode='story';
+function talkHTML(c,line){return '<div class="talk"><div class="av" style="background:'+CHC[c.id]+'">'+esc(c.rival[0])+'</div><div><b>'+esc(c.rival)+' <small>'+esc(c.role)+'</small></b><p>'+esc(line)+'</p></div></div>'}
+function openChap(k){
+  curCh=k;const c=CH[k];$('chTitle').textContent=c.name;$('chImg').src='lugar_'+c.id+'.jpg';$('chImg').alt=c.name;
+  $('chTalk').outerHTML='<div id="chTalk">'+c.intro.map(l=>talkHTML(c,l)).join('')+'</div>';
+  const ts=chTables(c);
+  $('chTables').innerHTML=ts.map(([t,i])=>tbCard(t,i)).join('');
+  const next=ts.find(([t,i])=>unlocked(i)&&!(S.best[t.id]));
+  $('chPlay').textContent=next?'Jugar: '+next[0].name:'Volver a jugar '+ts[0][0].name;
+  $('chPlay').onclick=()=>{mode='story';start((next||ts[0])[1])};
+  show('chap');
+}
+function tbCard(t,i){const open=unlocked(i),s=S.best[t.id]||0;
+  return '<button class="tb'+(open?'':' lock')+'" data-i="'+i+'"><img src="mesa_'+t.id+'.jpg" alt="" loading="lazy">'+(t.boss?'<span class="boss">Rival</span>':'')+'<div><b>'+esc(t.name)+'</b>'+(open?'<span class="stars">'+starHTML(s)+'</span>':'Bloqueada')+'</div></button>'}
+$('chTables').onclick=e=>{const b=e.target.closest('.tb');if(!b)return;const i=+b.dataset.i;if(!unlocked(i))return toastMenu(b);mode='story';start(i)};
+function renderFree(){
+  $('freeList').innerHTML=CH.map(c=>'<p class="grp">'+esc(c.name)+'</p><div class="tbls">'+chTables(c).map(([t,i])=>tbCard(t,i)).join('')+'</div>').join('')+'<p class="note">Las mesas bloqueadas se abren avanzando en el modo historia.</p>';
+}
+$('freeList').onclick=e=>{const b=e.target.closest('.tb');if(!b)return;const i=+b.dataset.i;if(!unlocked(i))return toastMenu(b);mode='free';start(i)};
+
+/* ---------- level state ---------- */
+let L,lvl=0,balls,segs,bumps,shots,moving,cueSunk,lastClick=0,fx=[],aimA=-Math.PI/2,power=0,charging=false,turnT=0,clock=0,streaks=[];
+function start(i){
+  lvl=i;L=TB[i];img(L.id);
+  segs=[];const add=p=>{for(let k=0;k<p.length;k++)segs.push([p[k],p[(k+1)%p.length]])};
+  add(L.outline);L.obstacles.forEach(add);
+  bumps=L.bumpers.map(b=>({x:b[0],y:b[1],r:b[2]}));
+  balls=[{x:L.cue[0],y:L.cue[1],vx:0,vy:0,c:0,cue:1,in:0,s:1}];
+  L.balls.forEach((p,k)=>balls.push({x:p[0],y:p[1],vx:0,vy:0,c:1+k%8,in:0,s:1}));
+  shots=L.shots;moving=false;cueSunk=false;fx=[];power=0;charging=false;autoAim();
+  const c=CH.find(c=>c.id===L.ch);
+  $('hname').querySelector('b').textContent=L.name;$('hname').querySelector('span').textContent=L.tip;
+  hud();show('none');toast(L.boss?'Desafío de '+c.rival:L.name);setPower(0);
+  if(i===0&&!S.best[L.id])setTimeout(()=>toast('Tocá la mesa para apuntar'),1500);
+}
+function autoAim(){const c=balls[0];let best=null,bd=1e9;for(const b of balls)if(!b.cue&&!b.in){const d=Math.hypot(b.x-c.x,b.y-c.y);if(d<bd){bd=d;best=b}}if(best)aimA=Math.atan2(best.y-c.y,best.x-c.x)}
+function hud(){
+  $('shots').querySelector('.n').textContent=shots;$('shots').querySelector('.l').textContent=shots==1?'tiro':'tiros';
+  $('left').innerHTML=balls.filter(b=>!b.cue&&!b.in).map(b=>'<i style="background-position:'+(-18*b.c)+'px 0"></i>').join('');
+}
+let tt;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),1400)}
+
+/* ---------- physics ---------- */
+function closest(px,py,a,b){const dx=b[0]-a[0],dy=b[1]-a[1];let t=((px-a[0])*dx+(py-a[1])*dy)/(dx*dx+dy*dy);t=t<0?0:t>1?1:t;return[a[0]+t*dx,a[1]+t*dy]}
+function pip(x,y,p){let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if((a[1]>y)!=(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c}return c}
+function windNow(){const w=L.wind;if(!w)return null;const g=1+(w.gust||0)*Math.sin(clock*1.3)*Math.sin(clock*.47+1);const a=(w.ang+(w.swing||0)*Math.sin(clock*.35))*Math.PI/180;const m=w.base*Math.max(.2,g);return{ax:Math.cos(a)*m,ay:Math.sin(a)*m,m,a,slope:w.slope}}
+function step(dt){
+  const fr=L.friction,wd=windNow();
+  for(const b of balls){
+    if(b.in){if(b.in===1){b.s-=dt*5;b.x+=(b.px-b.x)*dt*12;b.y+=(b.py-b.y)*dt*12;if(b.s<=0){b.in=2;b.s=0}}continue}
+    let sp=Math.hypot(b.vx,b.vy);
+    if(sp>0){
+      let zm=1;for(const z of L.zones)if(pip(b.x,b.y,z.poly)){zm=ZF[z.kind];break}
+      if(wd){b.vx+=wd.ax*dt;b.vy+=wd.ay*dt;sp=Math.hypot(b.vx,b.vy)}
+      const dec=(150*fr+sp*.35*fr)*zm*dt;const ns=Math.max(0,sp-dec);b.vx*=ns/sp;b.vy*=ns/sp;if(ns<4){b.vx=b.vy=0}
+    }
+    b.x+=b.vx*dt;b.y+=b.vy*dt;
+  }
+  const live=balls.filter(b=>!b.in);
+  for(const b of live){
+    for(const s of segs){
+      const[qx,qy]=closest(b.x,b.y,s[0],s[1]);const dx=b.x-qx,dy=b.y-qy,d=Math.hypot(dx,dy);
+      if(d<R&&d>0){const nx=dx/d,ny=dy/d;b.x=qx+nx*R;b.y=qy+ny*R;const vn=b.vx*nx+b.vy*ny;
+        if(vn<0){b.vx-=1.8*vn*nx;b.vy-=1.8*vn*ny;b.vx*=.97;b.vy*=.97;hit(-vn*.8,180)}}
+    }
+    for(const m of bumps){
+      const dx=b.x-m.x,dy=b.y-m.y,d=Math.hypot(dx,dy),rr=R+m.r;
+      if(d<rr&&d>0){const nx=dx/d,ny=dy/d;b.x=m.x+nx*rr;b.y=m.y+ny*rr;const vn=b.vx*nx+b.vy*ny;
+        if(vn<0){b.vx-=1.9*vn*nx;b.vy-=1.9*vn*ny;hit(-vn,420);fx.push({x:m.x,y:m.y,r:m.r,t:0,k:'b'})}}
+    }
+  }
+  for(let i=0;i<live.length;i++)for(let j=i+1;j<live.length;j++){
+    const a=live[i],b=live[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
+    if(d<2*R&&d>0){const nx=dx/d,ny=dy/d,o=(2*R-d)/2;a.x-=nx*o;a.y-=ny*o;b.x+=nx*o;b.y+=ny*o;
+      const rv=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;
+      if(rv<0){const j2=-(1.95)*rv/2;a.vx-=j2*nx;a.vy-=j2*ny;b.vx+=j2*nx;b.vy+=j2*ny;hit(-rv,900)}}
+  }
+  for(const b of live)for(const p of L.pockets){
+    if(Math.hypot(b.x-p[0],b.y-p[1])<PR){b.in=1;b.px=p[0];b.py=p[1];b.vx=b.vy=0;sfx(110,.45,.25,'sine');sfx(70,.4,.35,'sine');
+      fx.push({x:p[0],y:p[1],r:PR,t:0,k:'p',cue:b.cue});
+      if(b.cue){cueSunk=true;toast('¡Se fue la blanca!')}else{hud();if(balls.every(x=>x.cue||x.in))toast('¡Mesa limpia!')}
+      break}
+  }
+}
+function hit(v,f){const now=performance.now();if(v<25||now-lastClick<25)return;lastClick=now;sfx(f+Math.random()*60,v/1600,.05)}
+const allStopped=()=>balls.every(b=>b.in===2||(!b.in&&b.vx===0&&b.vy===0));
+function endTurn(){
+  moving=false;const cue=balls[0];
+  if(cueSunk){shots=Math.max(0,shots-1);cueSunk=false;respawn(cue)}
+  hud();
+  const left=balls.filter(b=>!b.cue&&!b.in).length;
+  if(left===0)return setTimeout(()=>finish(true),700);
+  if(shots<=0)return setTimeout(()=>finish(false),500);
+  autoAimIfBlocked();
+}
+function autoAimIfBlocked(){/* keep player's last angle; only re-aim when nothing is in that direction */const p=predict(balls[0],Math.cos(aimA),Math.sin(aimA));if(!p||!p.b)autoAim()}
+function respawn(c){
+  c.in=0;c.s=1;c.vx=c.vy=0;
+  for(let rad=0;rad<500;rad+=8)for(let a=0;a<6.28;a+=.5){
+    const x=L.cue[0]+Math.cos(a)*rad,y=L.cue[1]+Math.sin(a)*rad;
+    if(!pip(x,y,L.outline))continue;
+    if(balls.some(b=>b!==c&&!b.in&&Math.hypot(b.x-x,b.y-y)<2*R+2))continue;
+    if(segs.some(s=>{const q=closest(x,y,s[0],s[1]);return Math.hypot(x-q[0],y-q[1])<R+2}))continue;
+    if(bumps.some(m=>Math.hypot(x-m.x,y-m.y)<R+m.r+2))continue;
+    if(L.obstacles.some(o=>pip(x,y,o)))continue;
+    c.x=x;c.y=y;return}
+}
+function finish(win){
+  const st=win?(shots>=2?3:shots===1?2:1):0,c=CH.find(c=>c.id===L.ch);
+  if(win&&st>(S.best[L.id]||0))S.best[L.id]=st;
+  let newly=false;if(win&&mode==='story'&&lvl===S.prog){S.prog=lvl+1;newly=true}
+  save();
+  $('eT').textContent=win?(L.boss?'¡Le ganaste a '+c.rival+'!':'¡Mesa limpia!'):'Sin tiros';
+  $('eS').innerHTML=win?starHTML(st):'';
+  $('eP').textContent=win?(shots>0?'Te sobraron '+shots+(shots==1?' tiro.':' tiros.'):'¡Justo con el último tiro!'):'Quedaron '+balls.filter(b=>!b.cue&&!b.in).length+' bolas en la mesa.';
+  $('eTalk').innerHTML=win&&L.boss&&mode==='story'?talkHTML(c,c.outro):'';
+  const last=lvl===TB.length-1;
+  let nextTxt=null,nextFn=null;
+  if(win){
+    if(last){nextTxt='¡Sos el campeón! Volver al inicio';nextFn=()=>show('home')}
+    else if(mode==='story'){const nc=TB[lvl+1].ch!==L.ch;nextTxt=nc?'Siguiente lugar':'Siguiente mesa';nextFn=nc?()=>openChap(CH.findIndex(c=>c.id===TB[lvl+1].ch)):()=>start(lvl+1)}
+    else{nextTxt='Elegir otra mesa';nextFn=()=>show('free')}
+  }
+  $('eNext').style.display=nextTxt?'block':'none';if(nextTxt){$('eNext').textContent=nextTxt;$('eNext').onclick=nextFn}
+  if(newly&&TB[lvl+1]&&TB[lvl+1].ch!==L.ch)$('eP').textContent+=' Se desbloqueó un lugar nuevo.';
+  $('end').classList.add('on');
+  if(win){sfx(660,.2,.15);setTimeout(()=>sfx(880,.2,.25),140)}else sfx(150,.3,.3,'sawtooth');
+}
+$('eRetry').onclick=()=>start(lvl);
+$('eBack').onclick=()=>mode==='story'?openChap(CH.findIndex(c=>c.id===L.ch)):show('free');
+$('bMenu').onclick=()=>mode==='story'?openChap(CH.findIndex(c=>c.id===L.ch)):show('free');
+$('bRetry').onclick=()=>L&&start(lvl);
+
+/* ---------- aiming: tap to point, drag to fine-tune, buttons to nudge ---------- */
+const FINE=.22;
+function toGame(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H]}
+let drag=null;
+const canAim=()=>L&&!moving&&!balls[0].in&&!$('end').classList.contains('on');
+cv.addEventListener('pointerdown',e=>{unlock();if(!canAim())return;cv.setPointerCapture(e.pointerId);const p=toGame(e);drag={x:p[0],y:p[1],sx:e.clientX,sy:e.clientY,t:performance.now(),moved:0}});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const p=toGame(e),c=balls[0];
+  drag.moved=Math.max(drag.moved,Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy));
+  if(drag.moved<8)return;
+  const a0=Math.atan2(drag.y-c.y,drag.x-c.x),a1=Math.atan2(p[1]-c.y,p[0]-c.x);let d=a1-a0;
+  if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;
+  const dist=Math.hypot(p[0]-c.x,p[1]-c.y);const k=FINE*Math.min(1,dist/160);
+  aimA+=Math.max(-.15,Math.min(.15,d))*k;drag.x=p[0];drag.y=p[1]});
+cv.addEventListener('pointerup',e=>{if(!drag)return;if(drag.moved<8&&performance.now()-drag.t<400){const p=toGame(e),c=balls[0];aimA=Math.atan2(p[1]-c.y,p[0]-c.x);sfx(500,.05,.03)}drag=null});
+cv.addEventListener('pointercancel',()=>drag=null);
+let nudgeT=null;
+function nudge(dir){if(!canAim())return;aimA+=dir*Math.PI/720}
+['nL','nR'].forEach((id,k)=>{const b=$(id),dir=k?1:-1;
+  b.addEventListener('pointerdown',e=>{e.preventDefault();unlock();nudge(dir);let n=0;nudgeT=setInterval(()=>{n++;nudge(dir*(n>12?4:1))},70)});
+  ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>clearInterval(nudgeT)))});
+/* power bar */
+const pw=$('power');
+function setPower(p){power=p;const w=pw.clientWidth;$('pknob').style.left=(4+p*(w-52))+'px';$('pfill').style.width=(p*100)+'%';$('plabel').style.opacity=p>0?0:1}
+function pPos(e){const r=pw.getBoundingClientRect();return Math.max(0,Math.min(1,(e.clientX-r.left-26)/(r.width-52)))}
+let p0=0;
+pw.addEventListener('pointerdown',e=>{unlock();if(!canAim())return;pw.setPointerCapture(e.pointerId);charging=true;p0=pPos(e);setPower(0)});
+pw.addEventListener('pointermove',e=>{if(!charging)return;setPower(Math.max(0,Math.min(1,pPos(e)-p0)))});
+pw.addEventListener('pointerup',()=>{if(!charging)return;charging=false;const p=power;setPower(0);if(p<.04||!canAim())return;shoot(p)});
+pw.addEventListener('pointercancel',()=>{charging=false;setPower(0)});
+const MAXV=1750;
+function shoot(p){const c=balls[0];c.vx=Math.cos(aimA)*p*MAXV;c.vy=Math.sin(aimA)*p*MAXV;shots--;moving=true;turnT=0;hud();sfx(240,.35,.05,'square')}
+function predict(c,dx,dy){
+  for(let t=0;t<1600;t+=3){
+    const x=c.x+dx*t,y=c.y+dy*t;
+    for(const b of balls)if(!b.cue&&!b.in&&Math.hypot(b.x-x,b.y-y)<2*R)return{x,y,b};
+    for(const m of bumps)if(Math.hypot(m.x-x,m.y-y)<R+m.r)return{x,y};
+    for(const p of L.pockets)if(Math.hypot(p[0]-x,p[1]-y)<PR)return{x,y,pk:1};
+    for(const s of segs){const q=closest(x,y,s[0],s[1]);if(Math.hypot(x-q[0],y-q[1])<R)return{x,y}}
+  }
+  return null}
+
+/* ---------- render ---------- */
+function fit(){const st=$('stage'),w=st.clientWidth-10,h=st.clientHeight-8;const sc=Math.max(.1,Math.min(w/W,h/H));
+  const dpr=Math.min(2.5,window.devicePixelRatio||1);cv.style.width=W*sc+'px';cv.style.height=H*sc+'px';cv.width=Math.round(W*sc*dpr);cv.height=Math.round(H*sc*dpr);cx.setTransform(cv.width/W,0,0,cv.height/H,0,0);setPower(power)}
+const ro=new ResizeObserver(fit);ro.observe($('stage'));
+function drawBall(b){
+  const s=b.s,r=16*s;cx.globalAlpha=Math.max(0,s);
+  cx.fillStyle='rgba(0,0,0,.35)';cx.beginPath();cx.ellipse(b.x+3*s,b.y+5*s,R*s*1.02,R*s*.9,0,0,7);cx.fill();
+  if(spr.complete&&spr.naturalWidth)cx.drawImage(spr,b.c*96,0,96,96,b.x-r,b.y-r,2*r,2*r);
+  else{cx.fillStyle=b.cue?'#eee':'#c33';cx.beginPath();cx.arc(b.x,b.y,R*s,0,7);cx.fill()}
+  cx.globalAlpha=1}
+function drawWind(wd){
+  const x=W-74,y=34;cx.fillStyle='rgba(0,0,0,.55)';cx.beginPath();cx.roundRect?cx.roundRect(x-52,y-22,118,44,22):cx.rect(x-52,y-22,118,44);cx.fill();
+  cx.save();cx.translate(x-28,y);cx.rotate(wd.a);cx.strokeStyle='#e9c46a';cx.lineWidth=4;cx.lineCap='round';cx.beginPath();cx.moveTo(-12,0);cx.lineTo(12,0);cx.moveTo(5,-7);cx.lineTo(12,0);cx.lineTo(5,7);cx.stroke();cx.restore();
+  cx.fillStyle='#f3ecdc';cx.font='600 15px Rubik,sans-serif';cx.textBaseline='middle';cx.fillText(wd.slope?'Bajada':'Viento',x-10,y-7);
+  const bars=Math.round(wd.m/25);for(let i=0;i<5;i++){cx.fillStyle=i<bars?'#e9c46a':'rgba(255,255,255,.2)';cx.fillRect(x-10+i*10,y+5,7,6)}
+}
+function draw(dt){
+  cx.clearRect(0,0,W,H);
+  const im=img(L.id);if(im.complete&&im.naturalWidth)cx.drawImage(im,0,0,W,H);else{cx.fillStyle='#1d4d2e';cx.fillRect(0,0,W,H)}
+  const wd=windNow();
+  if(wd&&!wd.slope){if(streaks.length<26)streaks.push({x:Math.random()*W,y:Math.random()*H,l:30+Math.random()*50,t:0});
+    cx.strokeStyle='rgba(255,240,215,.22)';cx.lineWidth=2;cx.beginPath();
+    for(const s of streaks){s.x+=wd.ax*dt*4;s.y+=wd.ay*dt*4;s.t+=dt;if(s.x>W+60||s.x<-60||s.y>H+60||s.y<-60||s.t>3){s.x=wd.ax>0?-40:W+40;s.y=Math.random()*H;s.t=0}
+      cx.moveTo(s.x,s.y);cx.lineTo(s.x-Math.cos(wd.a)*s.l,s.y-Math.sin(wd.a)*s.l)}cx.stroke()}
+  for(const f of fx){const k=f.t/.6;cx.strokeStyle=f.k==='b'?'rgba(255,230,160,'+(1-k)+')':f.cue?'rgba(255,90,90,'+(1-k)+')':'rgba(255,220,120,'+(1-k)+')';cx.lineWidth=4*(1-k)+1;cx.beginPath();cx.arc(f.x,f.y,f.r+k*26,0,7);cx.stroke()}
+  for(const b of balls)if(b.in===1)drawBall(b);
+  for(const b of balls)if(!b.in)drawBall(b);
+  const c=balls[0];
+  if(!moving&&!c.in&&!$('end').classList.contains('on')){
+    const dx=Math.cos(aimA),dy=Math.sin(aimA),pr=predict(c,dx,dy);
+    cx.setLineDash([8,9]);cx.lineWidth=2.5;cx.strokeStyle='rgba(255,255,255,.8)';cx.beginPath();cx.moveTo(c.x+dx*R,c.y+dy*R);
+    if(pr)cx.lineTo(pr.x,pr.y);else cx.lineTo(c.x+dx*700,c.y+dy*700);cx.stroke();cx.setLineDash([]);
+    if(pr){cx.strokeStyle='rgba(255,255,255,.9)';cx.lineWidth=2;cx.beginPath();cx.arc(pr.x,pr.y,R,0,7);cx.stroke();
+      if(pr.b){let tx=pr.b.x-pr.x,ty=pr.b.y-pr.y,d=Math.hypot(tx,ty);tx/=d;ty/=d;
+        cx.strokeStyle='rgba(255,226,140,.95)';cx.lineWidth=3;cx.beginPath();cx.moveTo(pr.b.x,pr.b.y);cx.lineTo(pr.b.x+tx*100,pr.b.y+ty*100);cx.stroke();
+        let px=-ty,py=tx;if(px*dx+py*dy<0){px=-px;py=-py}const dot=dx*tx+dy*ty;
+        cx.strokeStyle='rgba(255,255,255,.35)';cx.lineWidth=2;cx.beginPath();cx.moveTo(pr.x,pr.y);cx.lineTo(pr.x+px*60*(1-Math.abs(dot)),pr.y+py*60*(1-Math.abs(dot)));cx.stroke()}}
+    const back=20+power*80;cx.save();cx.translate(c.x,c.y);cx.rotate(aimA);
+    cx.fillStyle='rgba(0,0,0,.35)';cx.fillRect(-back-380+4,-2,380,9);
+    const g=cx.createLinearGradient(-back-380,0,-back,0);g.addColorStop(0,'#2a1408');g.addColorStop(.55,'#8a5428');g.addColorStop(.9,'#e9d6b0');g.addColorStop(.92,'#2e6fb5');g.addColorStop(1,'#2e6fb5');
+    cx.fillStyle=g;cx.beginPath();cx.moveTo(-back,-3.2);cx.lineTo(-back-380,-7);cx.lineTo(-back-380,7);cx.lineTo(-back,3.2);cx.closePath();cx.fill();cx.restore();
+  }
+  if(wd)drawWind(wd);
+}
+let last=performance.now(),acc=0;
+function loop(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;
+  if(L&&$('app')){
+    if(moving){acc+=dt;turnT+=dt;while(acc>=1/240){step(1/240);acc-=1/240}
+      if(turnT>25)balls.forEach(b=>{if(!b.in){b.vx=b.vy=0}else b.in=2});
+      if(allStopped()){acc=0;endTurn()}}
+    fx.forEach(f=>f.t+=dt);fx=fx.filter(f=>f.t<.6);
+    draw(dt)}
+  requestAnimationFrame(loop)}
+start(0);show('home');fit();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
